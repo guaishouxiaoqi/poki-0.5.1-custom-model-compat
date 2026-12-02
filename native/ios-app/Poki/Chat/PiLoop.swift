@@ -114,16 +114,6 @@ final class PiLoop {
         return endpoint.backups == CustomEndpointClient.backupAddresses(for: model)
     }
 
-    /// Keep custom provider requests identified as Poki without imitating another client.
-    static func clientIdentity(version: String? = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) -> ClientIdentity {
-        let cleanVersion = version?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let agent = "Poki/\(cleanVersion.flatMap { $0.isEmpty ? nil : $0 } ?? "dev")"
-        return ClientIdentity(
-            userAgent: .custom(agent),
-            attribution: .value(ClientAttribution(name: "Poki", url: "https://github.com/JosssphZhou/poki"))
-        )
-    }
-
     /// Only forward `sessionId` to providers confirmed to accept OpenAI's `prompt_cache_key`
     /// and session-routing headers. Arbitrary custom gateways frequently reject unknown Responses
     /// parameters with HTTP 400 (`unsupported_parameter`), so custom endpoints receive `sessionId`
@@ -291,7 +281,7 @@ final class PiLoop {
                 return try streamSimple(model: model, context: Context(messages: messages), options: options)
             },
             sessionId: Self.sessionCacheKey(for: provider, model: model, sessionID: sessionID),
-            identity: provider == .custom ? Self.clientIdentity() : nil,
+            identity: nil,
             getApiKey: { _ in await ModelCredential.apiKey(for: provider, piProvider: model.provider) },
             toolExecution: .sequential,
             prepareToolResultMessage: { result in
