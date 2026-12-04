@@ -89,6 +89,41 @@ final class CustomModelDiscoveryTests: XCTestCase {
         XCTAssertEqual(ModelServerStub.requests.first?.headers["x-test-feature"], "fixture-value")
     }
 
+    func testSavedHeaderCanBeSwitchedOffAndBackOn() async throws {
+        var provider = CustomProvider(endpoints: [CustomEndpoint(url: address, api: .chatCompletions)],
+                                      model: "fixture-model", requestHeaderName: "X-Test-Feature")
+        try ModelKeys.saveCustom(provider, typedKey: "", keepKey: false, customHeaderValue: "fixture-value")
+        let savedProvider = try XCTUnwrap(CustomProviders.provider(provider.id))
+        XCTAssertTrue(savedProvider.sendsRequestHeader)
+
+        provider = try XCTUnwrap(CustomProviders.provider(provider.id))
+        provider.requestHeaderEnabled = false
+        CustomProviders.upsert(provider)
+        XCTAssertNil(CustomProviders.requestHeader(for: provider.id))
+
+        ModelServerStub.responder = { _, _ in
+            (200, "application/json", #"{"data":[{"id":"fixture-model"}]}"#)
+        }
+        _ = try await ModelCatalog.refresh(custom: provider.id)
+        XCTAssertNil(ModelServerStub.requests.first?.headers["x-test-feature"])
+
+        ModelServerStub.recordedReset()
+        let disabledTest = await CustomProviders.testConnection(to: provider.endpoints[0], key: "",
+                                                                 draft: provider, headerValue: "fixture-value")
+        XCTAssertFalse(disabledTest.result.passed)
+        XCTAssertNil(ModelServerStub.requests.first?.headers["x-test-feature"])
+
+        ModelServerStub.recordedReset()
+        provider.requestHeaderEnabled = true
+        CustomProviders.upsert(provider)
+        let model = try XCTUnwrap(ModelProvider.custom.piModel(CustomProviders.choiceID(provider.id, "fixture-model")))
+        let client = CustomEndpointClient(for: model)
+        var request = URLRequest(url: URL(string: address + "/chat/completions")!)
+        request.httpMethod = "POST"
+        _ = try await client.send(request)
+        XCTAssertEqual(ModelServerStub.requests.first?.headers["x-test-feature"], "fixture-value")
+    }
+
     func testSavedHeaderIsPrivateAndFollowsCustomServiceFallback() async throws {
         let backup = "https://backup.model-server.test/v1"
         let provider = CustomProvider(endpoints: [

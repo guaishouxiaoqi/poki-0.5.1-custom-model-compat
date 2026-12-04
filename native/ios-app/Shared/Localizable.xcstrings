@@ -50214,6 +50214,38 @@
         }
       }
     },
+    "Clear Header" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空请求头"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除要求標頭"
+          }
+        }
+      }
+    },
+    "Send Header" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送请求头"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送要求標頭"
+          }
+        }
+      }
+    },
     "A header value is saved securely. Enter a new one to replace it, or remove the header." : {
       "localizations" : {
         "zh-Hans" : {
@@ -50274,6 +50306,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請輸入有效的 HTTP 要求標頭名稱。"
+          }
+        }
+      }
+    },
+    "Turn this off to compare a request without the custom header. The saved header value is kept." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭此开关即可测试不携带自定义请求头的请求。已保存的请求头值会保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉此開關即可測試不攜帶自訂要求標頭的請求。已儲存的要求標頭值會保留。"
           }
         }
       }
