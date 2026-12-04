@@ -318,6 +318,9 @@ enum VoiceDirect {
         if !apiKey.isEmpty, apiKey != "none" { request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization") }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["expires_after": ["anchor": "created_at", "seconds": 60], "session": session])
+        if case .custom(let id) = account, let header = CustomProviders.requestHeader(for: id, storage: storage) {
+            request = header.applying(to: request)
+        }
         let (data, response) = try await URLSession.shared.data(for: request)
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0

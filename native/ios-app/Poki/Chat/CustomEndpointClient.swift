@@ -53,21 +53,24 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
     /// The address requests are made for, and the ones to move them to, in order.
     private let primary: String?
     let backups: [String]
+    private let customHeader: CustomRequestHeader?
     /// The conversation that owns requests made by this HTTP client. Never take this from global chat state.
     private let conversationSessionID: String?
 
     init(inner: any ProviderHTTPClient = DefaultProviderHTTPClient(), primary: String? = nil,
-         backups: [String] = [], conversationSessionID: String? = nil) {
+         backups: [String] = [], conversationSessionID: String? = nil, customHeader: CustomRequestHeader? = nil) {
         self.inner = inner
         self.primary = primary.map(ModelCatalog.normalizedAddress)
         self.backups = backups.map(ModelCatalog.normalizedAddress).filter { !$0.isEmpty }
         self.conversationSessionID = conversationSessionID
+        self.customHeader = customHeader
     }
 
     /// The client for one custom provider's model and one saved conversation.
     convenience init(for model: Model, sessionID: String? = nil) {
+        let header = CustomProviders.provider(piProvider: model.provider).flatMap { CustomProviders.requestHeader(for: $0.id) }
         self.init(primary: model.baseUrl, backups: Self.backupAddresses(for: model),
-                  conversationSessionID: sessionID)
+                  conversationSessionID: sessionID, customHeader: header)
     }
 
     /// A backup URL is a *new* recipient. Do not forward the primary's OpenCode session
@@ -166,12 +169,13 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
     }
 
     func send(_ request: URLRequest, timeoutPolicy: ProviderHTTPTimeoutPolicy) async throws -> ProviderHTTPResponse {
-        var attempts = [Self.scopedForDestination(request)]
+        let requestWithHeader = customHeader?.applying(to: request) ?? request
+        var attempts = [Self.scopedForDestination(requestWithHeader)]
         if let primary {
             for backup in backups {
                 guard let url = Self.moved(request.url, from: primary, to: backup) else { continue }
                 let next = Self.routedFallback(request, to: url, conversationSessionID: conversationSessionID)
-                attempts.append(Self.scopedForDestination(next))
+                attempts.append(Self.scopedForDestination(customHeader?.applying(to: next) ?? next))
             }
         }
         var tried: [String] = []

@@ -123,6 +123,9 @@ struct CustomProviderEditor: View {
 
     @State private var draft: CustomProvider
     @State private var key = ""
+    @State private var headerName: String
+    @State private var headerValue = ""
+    @State private var headerSaved: Bool
     @State private var results: [UUID: Outcome] = [:]
     @State private var testing = false
     @State private var connectionTest: Task<Void, Never>?
@@ -143,6 +146,8 @@ struct CustomProviderEditor: View {
         var start = id.flatMap { CustomProviders.provider($0) } ?? CustomProvider()
         if start.endpoints.isEmpty { start.endpoints = [CustomEndpoint(url: "")] }
         _draft = State(initialValue: start)
+        _headerName = State(initialValue: start.requestHeaderName ?? "")
+        _headerSaved = State(initialValue: CustomProviders.requestHeaderValue(for: start.id) != nil)
         _keyHosts = State(initialValue: id.flatMap { CustomProviders.key($0) } == nil ? [] : Set(start.endpoints.compactMap { Self.host($0.url) }))
     }
 
@@ -210,7 +215,34 @@ struct CustomProviderEditor: View {
                     .settingsFooter()
                 }
 
-                if failed { Text("The keychain did not take the key. Try again.").foregroundStyle(Color(.systemRed)) }
+                Section {
+                    TextField("Header Name", text: $headerName).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    SecureField("Header Value", text: $headerValue).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    if let headerProblem { Text(headerProblem).foregroundStyle(Color(.systemRed)) }
+                    if headerSaved || !trimmedHeaderName.isEmpty {
+                        Button("Remove Header", role: .destructive) {
+                            headerName = ""
+                            headerValue = ""
+                            headerSaved = false
+                        }
+                    }
+                } header: {
+                    Group {
+                        Text("Custom Request Header")
+                    }
+                    .settingsHeader()
+                } footer: {
+                    Group {
+                        if headerSaved && trimmedHeaderValue.isEmpty {
+                            Text("A header value is saved securely. Enter a new one to replace it, or remove the header.")
+                        } else {
+                            Text("Optional. Fill both fields to send this header only to this provider’s addresses. Its value is stored securely in this iPhone’s Keychain.")
+                        }
+                    }
+                    .settingsFooter()
+                }
+
+                if failed { Text("The keychain could not save the key or header. Try again.").foregroundStyle(Color(.systemRed)) }
 
                 Section {
                     Button(action: { test(closeIfPassed: false) }) {
@@ -313,15 +345,30 @@ struct CustomProviderEditor: View {
         return CustomProviders.key(draft.id) ?? ""
     }
 
-    private var canSave: Bool { !filled.isEmpty && filled.allSatisfy { Self.valid($0.url) } }
+    private var trimmedHeaderName: String { headerName.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedHeaderValue: String { headerValue.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var headerProblem: LocalizedStringKey? {
+        if trimmedHeaderName.isEmpty {
+            return trimmedHeaderValue.isEmpty ? nil : "Enter a header name for this value."
+        }
+        guard CustomRequestHeader.validName(trimmedHeaderName) else { return "Enter a valid HTTP header name." }
+        guard trimmedHeaderValue.isEmpty || CustomRequestHeader.validValue(trimmedHeaderValue) else {
+            return "Header values cannot contain line breaks or control characters."
+        }
+        return nil
+    }
+
+    private var canSave: Bool { headerProblem == nil && !filled.isEmpty && filled.allSatisfy { Self.valid($0.url) } }
 
     // MARK: Testing and saving
 
     /// The model a test asks: the provider's own, else the first chat model the address lists.
-    private static func testModel(_ provider: CustomProvider, address: String, key: String) async -> String? {
+    private static func testModel(_ provider: CustomProvider, address: String, key: String, headerValue: String? = nil) async -> String? {
         let own = provider.model.trimmingCharacters(in: .whitespacesAndNewlines)
         if !own.isEmpty { return own }
-        return (try? await ModelCatalog.fetchCustom(address: address, key: key.isEmpty ? nil : key))?.first
+        let header = CustomProviders.requestHeader(for: provider.id, name: provider.requestHeaderName,
+                                                   typedValue: headerValue)
+        return (try? await ModelCatalog.fetchCustom(address: address, key: key.isEmpty ? nil : key, header: header))?.first
     }
 
     /// Tests every address in turn. Once saved, what Automatic found at each is kept, a model the
@@ -332,13 +379,15 @@ struct CustomProviderEditor: View {
         testing = true
         results = [:]
         let endpoints = filled
-        let draft = self.draft
+        var draft = self.draft
+        draft.requestHeaderName = trimmedHeaderName.isEmpty ? nil : trimmedHeaderName
+        let headerValue = self.headerValue
         let keys = Dictionary(uniqueKeysWithValues: endpoints.map { ($0.id, key(for: $0.url)) })
         connectionTest = Task {
             defer { if !Task.isCancelled { connectionTest = nil } }
             guard !Task.isCancelled else { return }
             for endpoint in endpoints {
-                let run = await CustomProviders.testConnection(to: endpoint, key: keys[endpoint.id] ?? "", draft: draft)
+                let run = await CustomProviders.testConnection(to: endpoint, key: keys[endpoint.id] ?? "", draft: draft, headerValue: headerValue)
                 guard !Task.isCancelled else { return }
                 results[endpoint.id] = Outcome(result: run.result, api: run.api)
             }
@@ -367,16 +416,19 @@ struct CustomProviderEditor: View {
         var provider = draft
         provider.endpoints = filled.map { var e = $0; e.url = e.normalized; return e }
         provider.model = provider.model.trimmingCharacters(in: .whitespacesAndNewlines)
+        provider.requestHeaderName = trimmedHeaderName.isEmpty ? nil : trimmedHeaderName
         do {
             // The saved key stays only while every address is one it was saved for.
-            try ModelKeys.saveCustom(provider, typedKey: key, keepKey: newHosts.isEmpty)
+            try ModelKeys.saveCustom(provider, typedKey: key, keepKey: newHosts.isEmpty, customHeaderValue: trimmedHeaderValue)
             draft = CustomProviders.provider(provider.id) ?? provider
             keyHosts = CustomProviders.key(provider.id) == nil ? [] : Set(provider.endpoints.compactMap { Self.host($0.url) })
+            headerSaved = CustomProviders.requestHeaderValue(for: provider.id) != nil
             saved = true
             onSave()
             Task { _ = try? await ModelCatalog.refresh(custom: provider.id) }
             test(closeIfPassed: true)
             key = ""
+            headerValue = ""
         } catch {
             failed = true
         }

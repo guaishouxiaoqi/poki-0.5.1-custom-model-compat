@@ -42,6 +42,44 @@ struct CustomEndpoint: Codable, Hashable, Identifiable, Sendable {
     var normalized: String { ModelCatalog.normalizedAddress(url) }
 }
 
+/// One optional HTTP header sent only to a custom provider's own addresses.
+struct CustomRequestHeader: Equatable, Sendable {
+    let name: String
+    let value: String
+
+    init?(name: String?, value: String?) {
+        let name = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let value = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard Self.validName(name), Self.validValue(value) else { return nil }
+        self.name = name
+        self.value = value
+    }
+
+    static func validName(_ name: String) -> Bool {
+        guard !name.isEmpty, name.utf8.count <= 255 else { return false }
+        let allowed = CharacterSet(charactersIn: "!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+        return name.unicodeScalars.allSatisfy(allowed.contains)
+    }
+
+    static func validValue(_ value: String) -> Bool {
+        guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        return value.unicodeScalars.allSatisfy { scalar in
+            scalar.value == 0x09 || (scalar.value >= 0x20 && scalar.value != 0x7f)
+        }
+    }
+
+    func applying(to request: URLRequest) -> URLRequest {
+        var request = request
+        request.setValue(value, forHTTPHeaderField: name)
+        return request
+    }
+}
+
+enum CustomRequestHeaderError: Error {
+    case invalidName
+    case invalidValue
+}
+
 /// An OpenAI-compatible service the owner added (a gateway, a local server, another lab's OpenAI API):
 /// its name, one or more addresses, its own key, the model typed in by hand, and whether it thinks and
 /// runs live voice. The first address is used first; the others, in order, when it can't be reached.
@@ -55,6 +93,8 @@ struct CustomProvider: Codable, Hashable, Identifiable, Sendable {
     var reasoning: Bool?
     /// Live voice through this service's Realtime API, at its first address.
     var liveVoice = false
+    /// The optional header name; its value is kept in the Keychain, not in this settings record.
+    var requestHeaderName: String?
     /// Models added by hand beside `model`, for a service that lists none (nil in what was saved
     /// before there could be more than one).
     var added: [String]?
@@ -130,7 +170,9 @@ enum CustomProviders {
                     provider.endpoints[i].found = nil
                 }
             }
-            if old.primary?.normalized != provider.primary?.normalized { ModelCatalog.invalidateCustom(provider.id, storage: storage) }
+            if old.primary?.normalized != provider.primary?.normalized || old.requestHeaderName != provider.requestHeaderName {
+                ModelCatalog.invalidateCustom(provider.id, storage: storage)
+            }
             list[index] = provider
             setAll(list, in: storage)
             if old.model != provider.model, !old.model.isEmpty, !ModelCatalog.listedCustom(provider.id, storage: storage).contains(old.model) {
@@ -158,10 +200,11 @@ enum CustomProviders {
     }
 
     @MainActor
-    static func testConnection(to endpoint: CustomEndpoint, key: String, draft: CustomProvider, storage: PokiStorage = .live) async -> (result: ConnectionCheck.Result, api: CustomAPIStyle) {
+    static func testConnection(to endpoint: CustomEndpoint, key: String, draft: CustomProvider, headerValue: String? = nil, storage: PokiStorage = .live) async -> (result: ConnectionCheck.Result, api: CustomAPIStyle) {
         let model = draft.model.trimmingCharacters(in: .whitespacesAndNewlines)
+        let header = requestHeader(for: draft.id, name: draft.requestHeaderName, typedValue: headerValue, storage: storage)
         let run = await ConnectionCheck.runCustom(url: endpoint.normalized, key: key, modelID: model,
-                                                  api: endpoint.api, reasoning: draft.reasoning)
+                                                  api: endpoint.api, reasoning: draft.reasoning, header: header)
         guard !Task.isCancelled, run.result.passed, endpoint.api == .automatic, let saved = provider(draft.id, storage: storage),
               saved.model == model, saved.reasoning == draft.reasoning else { return run }
         let keyData = try? (Keychain.read(keyAccount(saved.id), storage: storage) ?? Data())
@@ -175,6 +218,7 @@ enum CustomProviders {
     static func remove(_ id: UUID, storage: PokiStorage = .live) {
         let wasSelected = ModelKeys.selectedProvider(in: storage) == .custom && parse(ModelKeys.selectedModel(in: storage))?.provider == id
         removeKey(id, storage: storage)
+        removeHeaderValue(for: id, storage: storage)
         ModelCatalog.invalidateCustom(id, storage: storage)
         storage.defaults.removeObject(forKey: "models.listed.voice.custom.\(id.uuidString)")
         setAll(all(in: storage).filter { $0.id != id }, in: storage)
@@ -219,6 +263,49 @@ enum CustomProviders {
         Keychain.delete(keyAccount(id), storage: storage)
         if had { ModelCatalog.invalidateCustom(id, storage: storage) }
         ModelKeys.saved += 1
+    }
+
+    // MARK: Custom request header
+
+    private static func headerAccount(_ id: UUID) -> String { "model-header.custom.\(id.uuidString)" }
+
+    static func requestHeaderValue(for id: UUID, storage: PokiStorage = .live) -> String? {
+        guard let data = try? Keychain.read(headerAccount(id), storage: storage),
+              let value = String(data: data, encoding: .utf8),
+              !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return value
+    }
+
+    static func requestHeader(for id: UUID, storage: PokiStorage = .live) -> CustomRequestHeader? {
+        guard let provider = provider(id, storage: storage) else { return nil }
+        return requestHeader(for: id, name: provider.requestHeaderName, typedValue: nil, storage: storage)
+    }
+
+    /// Uses a typed value for a draft, or the saved value when the field was left blank.
+    static func requestHeader(for id: UUID, name: String?, typedValue: String?, storage: PokiStorage = .live) -> CustomRequestHeader? {
+        let typed = typedValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let value = typed.isEmpty ? requestHeaderValue(for: id, storage: storage) : typed
+        return CustomRequestHeader(name: name, value: value)
+    }
+
+    static func saveHeaderValue(_ value: String, name: String, for id: UUID, storage: PokiStorage = .live) throws {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard CustomRequestHeader.validName(trimmedName) else { throw CustomRequestHeaderError.invalidName }
+        guard CustomRequestHeader.validValue(trimmedValue) else { throw CustomRequestHeaderError.invalidValue }
+        let changed = requestHeaderValue(for: id, storage: storage) != trimmedValue
+        try Keychain.write(Data(trimmedValue.utf8), account: headerAccount(id), storage: storage)
+        if changed { ModelCatalog.invalidateCustom(id, storage: storage) }
+        ModelKeys.saved += 1
+    }
+
+    static func removeHeaderValue(for id: UUID, storage: PokiStorage = .live) {
+        let hadValue = requestHeaderValue(for: id, storage: storage) != nil
+        Keychain.delete(headerAccount(id), storage: storage)
+        if hadValue {
+            ModelCatalog.invalidateCustom(id, storage: storage)
+            ModelKeys.saved += 1
+        }
     }
 
     // MARK: The chat's model ids

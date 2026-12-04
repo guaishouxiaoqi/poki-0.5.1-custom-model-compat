@@ -327,10 +327,11 @@ enum ModelCatalog {
         let key = CustomProviders.key(id, storage: storage)
         let revision = storage.defaults.string(forKey: "models.revision.custom.\(id.uuidString)")
         let addresses = provider.endpoints.map(\.normalized).filter { !$0.isEmpty }
+        let header = CustomProviders.requestHeader(for: id, storage: storage)
         var raw: [String]?
         var failure: Error = DiscoveryError.invalidAddress
         for address in addresses {
-            do { raw = try await fetchCustomIDs(address: address, key: key); break }
+            do { raw = try await fetchCustomIDs(address: address, key: key, header: header); break }
             catch is CancellationError { throw CancellationError() }
             catch let error as DiscoveryError where error == .network || error == .server { failure = error }
             catch { failure = error; break }
@@ -394,7 +395,9 @@ enum ModelCatalog {
             request = URLRequest(url: URL(string: "https://openrouter.ai/api/v1/models")!)
             if let key { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
         case .custom:
-            return try? customRequest(address: ModelKeys.customURL(in: storage), key: key)
+            let custom = CustomProviders.current(in: storage)
+            return try? customRequest(address: ModelKeys.customURL(in: storage), key: key,
+                                      header: custom.flatMap { CustomProviders.requestHeader(for: $0.id, storage: storage) })
         case .chatgpt:
             // Read with the Codex sign-in's token (`codexModelsRequest`), which needs a refresh first.
             return nil
@@ -449,7 +452,7 @@ enum ModelCatalog {
         return value
     }
 
-    static func customRequest(address: String, key: String?) throws -> URLRequest {
+    static func customRequest(address: String, key: String?, header: CustomRequestHeader? = nil) throws -> URLRequest {
         guard let parts = URLComponents(string: normalizedAddress(address)),
               let scheme = parts.scheme?.lowercased(), ["http", "https"].contains(scheme),
               let host = parts.host, !host.isEmpty,
@@ -459,12 +462,13 @@ enum ModelCatalog {
         request.timeoutInterval = 15
         let key = key?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !key.isEmpty { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
+        if let header { request = header.applying(to: request) }
         return request
     }
 
     /// Uses draft credentials without changing the account or its cached models.
-    static func fetchCustom(address: String, key: String?, session: URLSession = .shared) async throws -> [String] {
-        chatIDs(try await fetchCustomIDs(address: address, key: key, session: session))
+    static func fetchCustom(address: String, key: String?, header: CustomRequestHeader? = nil, session: URLSession = .shared) async throws -> [String] {
+        chatIDs(try await fetchCustomIDs(address: address, key: key, header: header, session: session))
     }
 
     /// The chat models of a list, fast ones first.
@@ -473,8 +477,8 @@ enum ModelCatalog {
     }
 
     /// Every model id a custom address lists, chat or not.
-    static func fetchCustomIDs(address: String, key: String?, session: URLSession = .shared) async throws -> [String] {
-        let request = try customRequest(address: address, key: key)
+    static func fetchCustomIDs(address: String, key: String?, header: CustomRequestHeader? = nil, session: URLSession = .shared) async throws -> [String] {
+        let request = try customRequest(address: address, key: key, header: header)
         let data: Data
         let response: URLResponse
         do { (data, response) = try await session.data(for: request) }

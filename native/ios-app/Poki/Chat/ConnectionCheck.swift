@@ -53,7 +53,8 @@ enum ConnectionCheck {
     /// A custom address goes in `customAPI` (chat completions unless named), with the page's thinking choice.
     @MainActor
     static func run(_ provider: ModelProvider, key: String, customURL: String = "", modelID: String = "",
-                    customAPI: CustomAPIStyle = .chatCompletions, customReasoning: Bool? = nil) async -> Result {
+                    customAPI: CustomAPIStyle = .chatCompletions, customReasoning: Bool? = nil,
+                    customHeader: CustomRequestHeader? = nil) async -> Result {
         let id = provider == .custom ? modelID.trimmingCharacters(in: .whitespaces) : ModelKeys.model(for: provider)
         guard let model = provider.piModel(id, customURL: provider == .custom ? customURL : nil,
                                            customAPI: customAPI.resolved(found: nil), customReasoning: customReasoning) else {
@@ -62,7 +63,7 @@ enum ConnectionCheck {
         let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
         // A custom address goes through the client the chat uses for it, which repairs a doubled
         // `data:` stream, so the test passes or fails as the chat would.
-        let endpoint = provider == .custom ? CustomEndpointClient() : nil
+        let endpoint = provider == .custom ? CustomEndpointClient(customHeader: customHeader) : nil
         let probe = Probe(inner: endpoint ?? DefaultProviderHTTPClient())
         let cancel = CancellationToken()
         var options = SimpleStreamOptions()
@@ -108,15 +109,15 @@ enum ConnectionCheck {
     /// One custom address in its API. Automatic tries the Responses API first, and chat completions
     /// when the address has no Responses API there; `api` says which one answered (or was tried last).
     @MainActor
-    static func runCustom(url: String, key: String, modelID: String, api: CustomAPIStyle, reasoning: Bool?) async -> (result: Result, api: CustomAPIStyle) {
+    static func runCustom(url: String, key: String, modelID: String, api: CustomAPIStyle, reasoning: Bool?, header: CustomRequestHeader? = nil) async -> (result: Result, api: CustomAPIStyle) {
         switch api {
         case .responses, .chatCompletions:
-            return (await run(.custom, key: key, customURL: url, modelID: modelID, customAPI: api, customReasoning: reasoning), api)
+            return (await run(.custom, key: key, customURL: url, modelID: modelID, customAPI: api, customReasoning: reasoning, customHeader: header), api)
         case .automatic:
-            let responses = await run(.custom, key: key, customURL: url, modelID: modelID, customAPI: .responses, customReasoning: reasoning)
+            let responses = await run(.custom, key: key, customURL: url, modelID: modelID, customAPI: .responses, customReasoning: reasoning, customHeader: header)
             guard !Task.isCancelled, !responses.passed, lacksResponses(responses) else { return (responses, .responses) }
             AppLog.shared.add("model", "Test Connection, no Responses API at \(CustomEndpointClient.shown(URL(string: url))), trying chat completions")
-            return (await run(.custom, key: key, customURL: url, modelID: modelID, customAPI: .chatCompletions, customReasoning: reasoning), .chatCompletions)
+            return (await run(.custom, key: key, customURL: url, modelID: modelID, customAPI: .chatCompletions, customReasoning: reasoning, customHeader: header), .chatCompletions)
         }
     }
 

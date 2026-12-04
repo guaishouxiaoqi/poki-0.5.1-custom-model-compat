@@ -393,11 +393,45 @@ enum ModelKeys {
     /// Saves a custom provider from its editing page: the key typed (else, with `keepKey`, the saved
     /// one stays; without it none), its addresses and model, and makes its model the chat's.
     @MainActor
-    static func saveCustom(_ provider: CustomProvider, typedKey: String, keepKey: Bool, storage: PokiStorage = .live) throws {
+    static func saveCustom(_ provider: CustomProvider, typedKey: String, keepKey: Bool, customHeaderValue: String? = nil, storage: PokiStorage = .live) throws {
+        var provider = provider
+        let headerName = provider.requestHeaderName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let headerValue = customHeaderValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard headerName.isEmpty || CustomRequestHeader.validName(headerName) else { throw CustomRequestHeaderError.invalidName }
+        provider.requestHeaderName = headerName.isEmpty ? nil : headerName
+        if !headerValue.isEmpty {
+            guard provider.requestHeaderName != nil else { throw CustomRequestHeaderError.invalidName }
+            guard CustomRequestHeader.validValue(headerValue) else { throw CustomRequestHeaderError.invalidValue }
+        }
         let typed = typedKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Save the secret first: a keychain failure must not change the addresses or the model.
-        if !typed.isEmpty { try CustomProviders.saveKey(typed, for: provider.id, storage: storage) }
-        else if !keepKey, CustomProviders.key(provider.id, storage: storage) != nil { CustomProviders.removeKey(provider.id, storage: storage) }
+        let oldKey = CustomProviders.key(provider.id, storage: storage)
+        let oldHeaderValue = CustomProviders.requestHeaderValue(for: provider.id, storage: storage)
+        let oldHeaderName = CustomProviders.provider(provider.id, storage: storage)?.requestHeaderName
+        do {
+            // Save credentials before changing the provider configuration.
+            if !typed.isEmpty { try CustomProviders.saveKey(typed, for: provider.id, storage: storage) }
+            else if !keepKey, oldKey != nil { CustomProviders.removeKey(provider.id, storage: storage) }
+            if !headerValue.isEmpty, let name = provider.requestHeaderName {
+                try CustomProviders.saveHeaderValue(headerValue, name: name, for: provider.id, storage: storage)
+            } else if provider.requestHeaderName == nil {
+                CustomProviders.removeHeaderValue(for: provider.id, storage: storage)
+            }
+        } catch {
+            // A second credential can fail after the first one succeeded. Restore the prior secrets
+            // where possible so the unsaved form does not silently change what an existing service sends.
+            if CustomProviders.key(provider.id, storage: storage) != oldKey {
+                if let oldKey { try? CustomProviders.saveKey(oldKey, for: provider.id, storage: storage) }
+                else { CustomProviders.removeKey(provider.id, storage: storage) }
+            }
+            if CustomProviders.requestHeaderValue(for: provider.id, storage: storage) != oldHeaderValue {
+                if let oldHeaderValue, let oldHeaderName {
+                    try? CustomProviders.saveHeaderValue(oldHeaderValue, name: oldHeaderName, for: provider.id, storage: storage)
+                } else {
+                    CustomProviders.removeHeaderValue(for: provider.id, storage: storage)
+                }
+            }
+            throw error
+        }
         let saved = CustomProviders.upsert(provider, storage: storage)
         storage.defaults.set(saved.id.uuidString, forKey: CustomProviders.selectedKey)
         guard !saved.model.isEmpty, saved.primary != nil else { return }

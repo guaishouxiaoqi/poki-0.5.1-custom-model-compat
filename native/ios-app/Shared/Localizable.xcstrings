@@ -50181,6 +50181,134 @@
           }
         }
       }
+    },
+    "Custom Request Header" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义请求头"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂要求標頭"
+          }
+        }
+      }
+    },
+    "Remove Header" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除请求头"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除要求標頭"
+          }
+        }
+      }
+    },
+    "A header value is saved securely. Enter a new one to replace it, or remove the header." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求头值已安全保存。输入新值可替换它，或移除该请求头。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求標頭值已安全儲存。輸入新值即可取代，或移除該要求標頭。"
+          }
+        }
+      }
+    },
+    "Optional. Fill both fields to send this header only to this provider’s addresses. Its value is stored securely in this iPhone’s Keychain." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选。填写两个字段后，仅向此服务的地址发送该请求头。请求头值会安全地存储在此 iPhone 的钥匙串中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選填。填寫兩個欄位後，僅向此服務的位址傳送此要求標頭。其值會安全地儲存在此 iPhone 的鑰匙圈中。"
+          }
+        }
+      }
+    },
+    "Enter a header name for this value." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请为此值输入请求头名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請為此值輸入要求標頭名稱。"
+          }
+        }
+      }
+    },
+    "Enter a valid HTTP header name." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入有效的 HTTP 请求头名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入有效的 HTTP 要求標頭名稱。"
+          }
+        }
+      }
+    },
+    "Header values cannot contain line breaks or control characters." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求头值不能包含换行符或控制字符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求標頭值不可包含換行或控制字元。"
+          }
+        }
+      }
+    },
+    "The keychain could not save the key or header. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "钥匙串无法保存密钥或请求头，请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鑰匙圈無法儲存金鑰或要求標頭，請再試一次。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
