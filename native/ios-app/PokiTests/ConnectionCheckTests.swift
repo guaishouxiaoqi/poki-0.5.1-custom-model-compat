@@ -40,9 +40,9 @@ final class ModelServerStub: URLProtocol {
     override func startLoading() {
         let body = Self.bodyData(from: request)
         let customResponder = Self.lock.withLock { () -> (@Sendable (URLRequest, Data) -> (status: Int, type: String, body: String))? in
-            // Only inspect non-secret routing fields in tests: never retain
-            // Authorization, API keys, cookies or other credential headers.
-            let visible: Set<String> = ["x-opencode-session", "x-opencode-client", "user-agent"]
+            // Record only routing fields and the tests' fixed, non-secret fixture header;
+            // never retain Authorization, API keys, cookies or arbitrary custom headers.
+            let visible: Set<String> = ["x-opencode-session", "x-opencode-client", "user-agent", "x-test-feature"]
             let headers = (request.allHTTPHeaderFields ?? [:]).reduce(into: [String: String]()) { result, field in
                 let name = field.key.lowercased()
                 if visible.contains(name) { result[name] = field.value }

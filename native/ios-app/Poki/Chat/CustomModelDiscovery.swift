@@ -25,13 +25,13 @@ final class CustomModelDiscovery {
         presenting = false
     }
 
-    func fetch(address: String, key: String?, session: URLSession = .shared) {
+    func fetch(address: String, key: String?, header: CustomRequestHeader? = nil, session: URLSession = .shared) {
         reset()
         loading = true
         let current = generation
         task = Task { [weak self] in
             do {
-                let models = try await ModelCatalog.fetchCustom(address: address, key: key, session: session)
+                let models = try await ModelCatalog.fetchCustom(address: address, key: key, header: header, session: session)
                 guard let self, self.generation == current else { return }
                 self.models = models
                 self.loading = false

@@ -571,7 +571,16 @@ struct KeyEntry: View {
     }
 
     private func fetchModels() {
-        discovery.fetch(address: url, key: ModelKeys.customDraftKey(address: url, typedKey: key))
+        discovery.fetch(address: url, key: ModelKeys.customDraftKey(address: url, typedKey: key),
+                        header: savedCustomHeader(for: url))
+    }
+
+    /// Never send a saved service header to an unrelated address typed into the legacy editor.
+    private func savedCustomHeader(for address: String) -> CustomRequestHeader? {
+        guard provider == .custom,
+              let custom = CustomProviders.current(),
+              custom.endpoints.contains(where: { $0.normalized == ModelCatalog.normalizedAddress(address) }) else { return nil }
+        return CustomProviders.requestHeader(for: custom.id)
     }
 
     /// The key a test sends: the one typed, else the saved one. A custom endpoint may have none, but
@@ -599,7 +608,8 @@ struct KeyEntry: View {
         connectionTest = Task {
             defer { if !Task.isCancelled { connectionTest = nil } }
             guard !Task.isCancelled else { return }
-            let outcome = await ConnectionCheck.run(provider, key: key, customURL: url, modelID: modelID)
+            let outcome = await ConnectionCheck.run(provider, key: key, customURL: url, modelID: modelID,
+                                                    customHeader: savedCustomHeader(for: url))
             guard !Task.isCancelled else { return }
             result = outcome
             testing = false

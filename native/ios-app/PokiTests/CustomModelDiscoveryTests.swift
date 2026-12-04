@@ -29,7 +29,10 @@ final class CustomModelDiscoveryTests: XCTestCase {
         session.invalidateAndCancel()
         URLProtocol.unregisterClass(ModelServerStub.self)
         ModelServerStub.clear()
-        for provider in CustomProviders.all { CustomProviders.removeKey(provider.id) }
+        for provider in CustomProviders.all {
+            CustomProviders.removeKey(provider.id)
+            CustomProviders.removeHeaderValue(for: provider.id)
+        }
         _ = savedKey
         for key in defaultsKeys {
             if let value = savedDefaults[key] { UserDefaults.standard.set(value, forKey: key) }
@@ -48,6 +51,12 @@ final class CustomModelDiscoveryTests: XCTestCase {
         let request = try ModelCatalog.customRequest(address: "http://model-server.test/gateway/api", key: nil)
         XCTAssertEqual(request.url?.path, "/gateway/api/models")
         XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+        let withHeader = try ModelCatalog.customRequest(address: address, key: nil,
+            header: CustomRequestHeader(name: "X-Test-Feature", value: "fixture-value"))
+        XCTAssertEqual(withHeader.value(forHTTPHeaderField: "X-Test-Feature"), "fixture-value")
+        XCTAssertNil(try ModelCatalog.customRequest(address: address, key: nil).value(forHTTPHeaderField: "X-Test-Feature"))
+        XCTAssertNil(CustomRequestHeader(name: "X Bad", value: "fixture-value"))
+        XCTAssertNil(CustomRequestHeader(name: "X-Test-Feature", value: "line one\r\nInjected: yes"))
         for invalid in ["", "file:///tmp/models", "https:///", "https://user:secret@example.com/v1", "https://example.com/v1?key=secret"] {
             XCTAssertThrowsError(try ModelCatalog.customRequest(address: invalid, key: nil))
         }
@@ -55,7 +64,8 @@ final class CustomModelDiscoveryTests: XCTestCase {
 
     func testDraftFetchParsesAndDeduplicatesWithoutSaving() async throws {
         ModelServerStub.answer = (200, #"{"data":[{"id":"z-model"},{"id":"fast-mini"},{"id":"z-model"},{"id":" "},{"id":"embedding-model"}]}"#)
-        let models = try await ModelCatalog.fetchCustom(address: address, key: nil, session: session)
+        let header = CustomRequestHeader(name: "X-Test-Feature", value: "fixture-value")
+        let models = try await ModelCatalog.fetchCustom(address: address, key: nil, header: header, session: session)
         XCTAssertEqual(models, ["fast-mini", "z-model"])
         XCTAssertTrue(ModelKeys.customURL.isEmpty)
         XCTAssertTrue(ModelKeys.customModel.isEmpty)
@@ -63,6 +73,70 @@ final class CustomModelDiscoveryTests: XCTestCase {
         XCTAssertTrue(ModelCatalog.listed(.custom).isEmpty)
         XCTAssertEqual(ModelServerStub.requests.count, 1)
         XCTAssertTrue(ModelServerStub.requests[0].body.isEmpty)
+        XCTAssertEqual(ModelServerStub.requests[0].headers["x-test-feature"], "fixture-value")
+    }
+
+    func testConnectionTestSendsDraftHeader() async throws {
+        let endpoint = CustomEndpoint(url: address, api: .responses)
+        let draft = CustomProvider(endpoints: [endpoint], model: "fixture-model", requestHeaderName: "X-Test-Feature")
+        ModelServerStub.responder = { _, _ in
+            (401, "application/json", #"{"error":{"message":"fixture rejection"}}"#)
+        }
+
+        let run = await CustomProviders.testConnection(to: endpoint, key: "", draft: draft, headerValue: "fixture-value")
+
+        XCTAssertFalse(run.result.passed)
+        XCTAssertEqual(ModelServerStub.requests.first?.headers["x-test-feature"], "fixture-value")
+    }
+
+    func testSavedHeaderIsPrivateAndFollowsCustomServiceFallback() async throws {
+        let backup = "https://backup.model-server.test/v1"
+        let provider = CustomProvider(endpoints: [
+            CustomEndpoint(url: address, api: .chatCompletions),
+            CustomEndpoint(url: backup, api: .chatCompletions),
+        ], model: "fixture-model", requestHeaderName: "X-Test-Feature")
+        try ModelKeys.saveCustom(provider, typedKey: "", keepKey: false, customHeaderValue: "fixture-value")
+
+        let storedSettings = try XCTUnwrap(UserDefaults.standard.data(forKey: CustomProviders.storeKey))
+        XCTAssertFalse(String(decoding: storedSettings, as: UTF8.self).contains("fixture-value"))
+        XCTAssertEqual(CustomProviders.requestHeaderValue(for: provider.id), "fixture-value")
+
+        ModelServerStub.responder = { _, _ in
+            (200, "application/json", #"{"data":[{"id":"fixture-model"}]}"#)
+        }
+        _ = try await ModelCatalog.refresh(custom: provider.id)
+        XCTAssertEqual(ModelServerStub.requests.first?.headers["x-test-feature"], "fixture-value")
+
+        ModelServerStub.recordedReset()
+        ModelServerStub.additionalHosts = ["backup.model-server.test"]
+        ModelServerStub.responder = { request, _ in
+            if request.url?.host == "model-server.test" {
+                return (503, "application/json", #"{"error":"upstream unavailable"}"#)
+            }
+            return (200, "text/event-stream", "data: [DONE]\n\n")
+        }
+        let model = try XCTUnwrap(ModelProvider.custom.piModel(CustomProviders.choiceID(provider.id, "fixture-model")))
+        let client = CustomEndpointClient(for: model)
+        var request = URLRequest(url: URL(string: address + "/chat/completions")!)
+        request.httpMethod = "POST"
+        let response = try await client.send(request)
+
+        XCTAssertEqual(response.statusCode, 200)
+        XCTAssertEqual(ModelServerStub.requests.map { $0.url?.host ?? "" }, ["model-server.test", "backup.model-server.test"])
+        XCTAssertTrue(ModelServerStub.requests.allSatisfy { $0.headers["x-test-feature"] == "fixture-value" })
+    }
+
+    func testSavingWithoutHeaderNameRemovesSavedHeader() throws {
+        let provider = CustomProvider(endpoints: [CustomEndpoint(url: address)], model: "fixture-model",
+                                      requestHeaderName: "X-Test-Feature")
+        try ModelKeys.saveCustom(provider, typedKey: "", keepKey: false, customHeaderValue: "fixture-value")
+        var cleared = try XCTUnwrap(CustomProviders.provider(provider.id))
+        cleared.requestHeaderName = nil
+
+        try ModelKeys.saveCustom(cleared, typedKey: "", keepKey: true)
+
+        XCTAssertNil(CustomProviders.requestHeaderValue(for: provider.id))
+        XCTAssertNil(CustomProviders.provider(provider.id)?.requestHeaderName)
     }
 
     func testCompatibleAndEmptyResponses() async throws {
@@ -305,13 +379,16 @@ final class CustomModelDiscoveryTests: XCTestCase {
     func testLiveVoiceRequestsACustomServiceClientSecret() async throws {
         let openAIVoice = UserDefaults.standard.object(forKey: "voice.openai.enabled")
         defer { UserDefaults.standard.set(openAIVoice, forKey: "voice.openai.enabled") }
-        let provider = CustomProviders.upsert(CustomProvider(endpoints: [CustomEndpoint(url: address)], model: "m"))
+        let provider = CustomProviders.upsert(CustomProvider(endpoints: [CustomEndpoint(url: address)], model: "m",
+                                                             requestHeaderName: "X-Test-Feature"))
+        try CustomProviders.saveHeaderValue("fixture-value", name: "X-Test-Feature", for: provider.id)
         VoiceDirect.set(.custom(provider.id), on: true)
         XCTAssertEqual(VoiceDirect.account, .custom(provider.id))
         XCTAssertFalse(VoiceDirect.isOn(.openai))
         XCTAssertEqual(VoiceDirect.apiKey, "")
         ModelServerStub.responder = { request, _ in
             XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+            XCTAssertEqual(request.value(forHTTPHeaderField: "X-Test-Feature"), "fixture-value")
             return (200, "application/json", #"{"value":"ek_test"}"#)
         }
         let token = try await VoiceDirect.token(apiKey: "")
