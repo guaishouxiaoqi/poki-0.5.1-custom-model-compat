@@ -95,6 +95,9 @@ struct CustomProvider: Codable, Hashable, Identifiable, Sendable {
     var liveVoice = false
     /// The optional header name; its value is kept in the Keychain, not in this settings record.
     var requestHeaderName: String?
+    /// Missing means enabled, preserving the behavior of providers saved before this switch existed.
+    var requestHeaderEnabled: Bool?
+    var sendsRequestHeader: Bool { requestHeaderEnabled ?? true }
     /// Models added by hand beside `model`, for a service that lists none (nil in what was saved
     /// before there could be more than one).
     var added: [String]?
@@ -170,7 +173,8 @@ enum CustomProviders {
                     provider.endpoints[i].found = nil
                 }
             }
-            if old.primary?.normalized != provider.primary?.normalized || old.requestHeaderName != provider.requestHeaderName {
+            if old.primary?.normalized != provider.primary?.normalized || old.requestHeaderName != provider.requestHeaderName ||
+                old.sendsRequestHeader != provider.sendsRequestHeader {
                 ModelCatalog.invalidateCustom(provider.id, storage: storage)
             }
             list[index] = provider
@@ -202,7 +206,8 @@ enum CustomProviders {
     @MainActor
     static func testConnection(to endpoint: CustomEndpoint, key: String, draft: CustomProvider, headerValue: String? = nil, storage: PokiStorage = .live) async -> (result: ConnectionCheck.Result, api: CustomAPIStyle) {
         let model = draft.model.trimmingCharacters(in: .whitespacesAndNewlines)
-        let header = requestHeader(for: draft.id, name: draft.requestHeaderName, typedValue: headerValue, storage: storage)
+        let header = requestHeader(for: draft.id, name: draft.requestHeaderName, typedValue: headerValue,
+                                   enabled: draft.sendsRequestHeader, storage: storage)
         let run = await ConnectionCheck.runCustom(url: endpoint.normalized, key: key, modelID: model,
                                                   api: endpoint.api, reasoning: draft.reasoning, header: header)
         guard !Task.isCancelled, run.result.passed, endpoint.api == .automatic, let saved = provider(draft.id, storage: storage),
@@ -277,12 +282,15 @@ enum CustomProviders {
     }
 
     static func requestHeader(for id: UUID, storage: PokiStorage = .live) -> CustomRequestHeader? {
-        guard let provider = provider(id, storage: storage) else { return nil }
-        return requestHeader(for: id, name: provider.requestHeaderName, typedValue: nil, storage: storage)
+        guard let provider = provider(id, storage: storage), provider.sendsRequestHeader else { return nil }
+        return requestHeader(for: id, name: provider.requestHeaderName, typedValue: nil,
+                             enabled: provider.sendsRequestHeader, storage: storage)
     }
 
     /// Uses a typed value for a draft, or the saved value when the field was left blank.
-    static func requestHeader(for id: UUID, name: String?, typedValue: String?, storage: PokiStorage = .live) -> CustomRequestHeader? {
+    static func requestHeader(for id: UUID, name: String?, typedValue: String?, enabled: Bool = true,
+                              storage: PokiStorage = .live) -> CustomRequestHeader? {
+        guard enabled else { return nil }
         let typed = typedValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let value = typed.isEmpty ? requestHeaderValue(for: id, storage: storage) : typed
         return CustomRequestHeader(name: name, value: value)

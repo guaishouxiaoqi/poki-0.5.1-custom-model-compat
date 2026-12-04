@@ -218,13 +218,23 @@ struct CustomProviderEditor: View {
                 Section {
                     TextField("Header Name", text: $headerName).textInputAutocapitalization(.never).autocorrectionDisabled()
                     SecureField("Header Value", text: $headerValue).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    if let headerProblem { Text(headerProblem).foregroundStyle(Color(.systemRed)) }
                     if headerSaved || !trimmedHeaderName.isEmpty {
-                        Button("Remove Header", role: .destructive) {
+                        Toggle("Send Header", isOn: Binding(
+                            get: { draft.sendsRequestHeader },
+                            set: { draft.requestHeaderEnabled = $0 }
+                        ))
+                        .disabled(trimmedHeaderName.isEmpty)
+                        .accessibilityIdentifier("customEditor.headerEnabled")
+                    }
+                    if let headerProblem { Text(headerProblem).foregroundStyle(Color(.systemRed)) }
+                    if headerSaved || !trimmedHeaderName.isEmpty || !trimmedHeaderValue.isEmpty {
+                        Button("Clear Header", systemImage: "xmark.circle", role: .destructive) {
                             headerName = ""
                             headerValue = ""
                             headerSaved = false
+                            draft.requestHeaderEnabled = nil
                         }
+                        .accessibilityIdentifier("customEditor.clearHeader")
                     }
                 } header: {
                     Group {
@@ -237,6 +247,9 @@ struct CustomProviderEditor: View {
                             Text("A header value is saved securely. Enter a new one to replace it, or remove the header.")
                         } else {
                             Text("Optional. Fill both fields to send this header only to this provider’s addresses. Its value is stored securely in this iPhone’s Keychain.")
+                        }
+                        if headerSaved || !trimmedHeaderName.isEmpty {
+                            Text("Turn this off to compare a request without the custom header. The saved header value is kept.")
                         }
                     }
                     .settingsFooter()
@@ -417,6 +430,7 @@ struct CustomProviderEditor: View {
         provider.endpoints = filled.map { var e = $0; e.url = e.normalized; return e }
         provider.model = provider.model.trimmingCharacters(in: .whitespacesAndNewlines)
         provider.requestHeaderName = trimmedHeaderName.isEmpty ? nil : trimmedHeaderName
+        provider.requestHeaderEnabled = draft.requestHeaderEnabled
         do {
             // The saved key stays only while every address is one it was saved for.
             try ModelKeys.saveCustom(provider, typedKey: key, keepKey: newHosts.isEmpty, customHeaderValue: trimmedHeaderValue)
