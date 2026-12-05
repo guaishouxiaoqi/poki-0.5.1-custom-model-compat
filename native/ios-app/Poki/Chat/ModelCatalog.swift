@@ -357,6 +357,11 @@ enum ModelCatalog {
         Array(Set(ids.filter { $0.contains("realtime") && !$0.contains("transcribe") })).sorted()
     }
 
+    /// Whether a custom service's model-list response actually named any Realtime model.
+    static func customVoiceModelsReturned(_ id: UUID, storage: PokiStorage = .live) -> Bool {
+        !(storage.defaults.stringArray(forKey: "models.listed.voice.custom.\(id.uuidString)") ?? []).isEmpty
+    }
+
     /// Chat models only: no embeddings, speech, images or moderation.
     private static func usable(_ id: String, _ provider: ModelProvider) -> Bool {
         let lower = id.lowercased()
@@ -534,7 +539,10 @@ enum ModelCatalog {
                 + listed.map { ChatModelChoice(id: $0, name: $0) }
         case .custom(let id):
             let listed = storage.defaults.stringArray(forKey: "models.listed.voice.custom.\(id.uuidString)") ?? []
-            return (listed.isEmpty ? [voiceRealtime] : listed).map { ChatModelChoice(id: $0, name: $0) }
+            if listed.isEmpty {
+                return [ChatModelChoice(id: voiceRealtime, name: AppLocalization.text("GPT Realtime 2.1 (candidate)"))]
+            }
+            return listed.map { ChatModelChoice(id: $0, name: $0) }
         }
     }
 

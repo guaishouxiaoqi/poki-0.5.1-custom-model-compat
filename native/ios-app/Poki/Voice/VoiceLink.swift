@@ -4,7 +4,8 @@ import WebRTC
 
 /// What VoiceModel talks through: a VoiceLink in the app, a recorded conversation in tests.
 protocol VoiceConnection: AnyObject, Sendable {
-    @MainActor func connect(secret: String, base: URL?, microphone: Bool, direct: Bool) async throws
+    @MainActor func connect(secret: String, base: URL?, microphone: Bool, direct: Bool,
+                            customHeader: CustomRequestHeader?) async throws
     @MainActor func connectLive(microphone: Bool, direct: Bool, exchange: (String) async throws -> String) async throws
     @MainActor func startOpeningCapture(session: Int) throws -> OpeningVoiceCapture?
     @MainActor func useOpeningCapture(_ capture: OpeningVoiceCapture?)
@@ -129,13 +130,11 @@ final class VoiceLink: NSObject, VoiceConnection, RTCPeerConnectionDelegate, RTC
     /// `direct: true` keeps the connection off VPN interfaces (the retry after a try that never opened).
     /// `base`: the Realtime API's address the secret is for, OpenAI's when nil.
     @MainActor
-    func connect(secret: String, base: URL? = nil, microphone: Bool = true, direct: Bool = false) async throws {
+    func connect(secret: String, base: URL? = nil, microphone: Bool = true, direct: Bool = false,
+                 customHeader: CustomRequestHeader? = nil) async throws {
         try await connectLive(microphone: microphone, direct: direct) { sdp in
-            var request = URLRequest(url: (base ?? URL(string: "https://api.openai.com/v1")!).appending(path: "realtime/calls"), timeoutInterval: 20)
-            request.httpMethod = "POST"
-            request.setValue("Bearer \(secret)", forHTTPHeaderField: "Authorization")
-            request.setValue("application/sdp", forHTTPHeaderField: "Content-Type")
-            request.httpBody = Data(sdp.utf8)
+            let request = Self.realtimeCallRequest(secret: secret, base: base ?? URL(string: "https://api.openai.com/v1")!,
+                                                   offer: sdp, customHeader: customHeader)
             let (data, response) = try await URLSession.shared.data(for: request)
             let answer = String(decoding: data, as: UTF8.self)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
@@ -143,6 +142,18 @@ final class VoiceLink: NSObject, VoiceConnection, RTCPeerConnectionDelegate, RTC
             }
             return answer
         }
+    }
+
+    /// Builds a call request. Callers pass this header only for the corresponding custom service.
+    static func realtimeCallRequest(secret: String, base: URL, offer: String,
+                                    customHeader: CustomRequestHeader? = nil) -> URLRequest {
+        var request = URLRequest(url: base.appending(path: "realtime/calls"), timeoutInterval: 20)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(secret)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/sdp", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data(offer.utf8)
+        if let customHeader { request = customHeader.applying(to: request) }
+        return request
     }
 
     @MainActor

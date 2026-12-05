@@ -161,7 +161,8 @@ final class FakeConnection: VoiceConnection, @unchecked Sendable {
     @MainActor func ensureOpeningCaptureRunning(_ capture: OpeningVoiceCapture) -> Bool {
         openingCaptureRunning ?? capture.audio.ensureRunning()
     }
-    @MainActor func connect(secret: String, base: URL?, microphone: Bool, direct: Bool) async throws {
+    @MainActor func connect(secret: String, base: URL?, microphone: Bool, direct: Bool,
+                            customHeader: CustomRequestHeader?) async throws {
         attachRecordingIfNeeded()
         if failNetworkPath { throw VoiceError.noPath("failed") }
         transportOpened = true

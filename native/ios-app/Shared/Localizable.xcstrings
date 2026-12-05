@@ -22152,6 +22152,23 @@
         }
       }
     },
+    "GPT Realtime 2.1 (candidate)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPT Realtime 2.1（候选）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPT Realtime 2.1（候選）"
+          }
+        }
+      }
+    },
     "Live voice is a spoken conversation with OpenAI’s Realtime model. It listens, taps and types, and answers out loud." : {
       "localizations" : {
         "zh-Hans" : {
@@ -39945,6 +39962,142 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已儲存"
+          }
+        }
+      }
+    },
+    "Test Realtime Voice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试 Realtime 语音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "測試 Realtime 語音"
+          }
+        }
+      }
+    },
+    "Testing Realtime…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在测试 Realtime…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在測試 Realtime…"
+          }
+        }
+      }
+    },
+    "Poki asks for a short-lived Realtime credential and opens a silent connection without using the microphone." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 会申请短期 Realtime 凭证并建立静音连接，不会使用麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 會申請短期 Realtime 憑證並建立靜音連線，不會使用麥克風。"
+          }
+        }
+      }
+    },
+    "Poki hasn’t received a Realtime model from this service’s model list. GPT Realtime 2.1 is only a candidate, not a confirmed model. Test Realtime Voice in the provider’s settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 尚未从此服务的模型列表中收到 Realtime 模型。GPT Realtime 2.1 仅是候选，并非已确认的模型。可在服务商设置中测试 Realtime 语音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 尚未從此服務的模型清單中收到 Realtime 模型。GPT Realtime 2.1 僅是候選，並非已確認的模型。可在服務商設定中測試 Realtime 語音。"
+          }
+        }
+      }
+    },
+    "Realtime test works with %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Realtime 测试成功，使用模型 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Realtime 測試成功，使用模型 %@。"
+          }
+        }
+      }
+    },
+    "Realtime test failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Realtime 测试失败：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Realtime 測試失敗：%@"
+          }
+        }
+      }
+    },
+    "No Realtime model is selected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未选择 Realtime 模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未選擇 Realtime 模型。"
+          }
+        }
+      }
+    },
+    "The service returned no temporary Realtime credential." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务未返回临时 Realtime 凭证。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服務未回傳臨時 Realtime 憑證。"
           }
         }
       }
