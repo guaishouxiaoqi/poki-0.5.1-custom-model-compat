@@ -25,10 +25,10 @@ enum RealtimeConnectionCheck {
         guard let base = URL(string: ModelCatalog.normalizedAddress(address)),
               let scheme = base.scheme?.lowercased(), ["http", "https"].contains(scheme),
               base.host != nil, base.user == nil, base.password == nil else {
-            return .failed(AppLocalization.text("Enter a valid HTTP or HTTPS service address."))
+            return .failed(reason: AppLocalization.text("Enter a valid HTTP or HTTPS service address."))
         }
         let model = model.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !model.isEmpty else { return .failed(AppLocalization.text("No Realtime model is selected.")) }
+        guard !model.isEmpty else { return .failed(reason: AppLocalization.text("No Realtime model is selected.")) }
 
         let link = VoiceLink(onEvent: { _ in }, onClosed: { _ in })
         link.setRemoteVolume(0)
@@ -40,13 +40,13 @@ enum RealtimeConnectionCheck {
                                                     model: model, header: header)
             ephemeralKey = token.value
             guard let secret = token.value, !secret.isEmpty else {
-                return .failed(AppLocalization.text("The service returned no temporary Realtime credential."))
+                return .failed(reason: AppLocalization.text("The service returned no temporary Realtime credential."))
             }
             try await link.connect(secret: secret, base: base, microphone: false, direct: false,
                                    customHeader: header)
             return .passed(model: token.model)
         } catch {
-            return .failed(safeReason(error, apiKey: apiKey, ephemeralKey: ephemeralKey))
+            return .failed(reason: safeReason(error, apiKey: apiKey, ephemeralKey: ephemeralKey))
         }
     }
 
