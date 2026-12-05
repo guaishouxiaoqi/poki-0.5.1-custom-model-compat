@@ -109,9 +109,8 @@ final class PiLoop {
 
     var signature: String { "pi:\(provider.rawValue)/\(model.id)" }
     var messages: [AgentMessage] { agent.state.messages }
-    var hasCurrentCustomBackups: Bool {
-        guard let endpoint else { return true }
-        return endpoint.backups == CustomEndpointClient.backupAddresses(for: model)
+    var hasCurrentCustomConfiguration: Bool {
+        endpoint?.matchesCurrentProviderConfiguration ?? true
     }
 
     /// Only forward `sessionId` to providers confirmed to accept OpenAI's `prompt_cache_key`

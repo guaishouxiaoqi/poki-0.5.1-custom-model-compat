@@ -124,6 +124,25 @@ final class CustomModelDiscoveryTests: XCTestCase {
         XCTAssertEqual(ModelServerStub.requests.first?.headers["x-test-feature"], "fixture-value")
     }
 
+    func testCachedPiLoopIsInvalidatedWhenSavedCustomHeaderChanges() throws {
+        let provider = CustomProvider(endpoints: [CustomEndpoint(url: address, api: .chatCompletions)],
+                                      model: "fixture-model", requestHeaderName: "X-Test-Feature")
+        try ModelKeys.saveCustom(provider, typedKey: "", keepKey: false, customHeaderValue: "first-value")
+        let model = try XCTUnwrap(ModelProvider.custom.piModel(CustomProviders.choiceID(provider.id, provider.model)))
+        let loop = PiLoop(provider: .custom, model: model, sessionID: "header-cache-test", tools: []) { _ in
+            .init(text: "No tools", jpeg: nil, isError: false)
+        }
+        XCTAssertTrue(loop.hasCurrentCustomConfiguration)
+
+        try CustomProviders.saveHeaderValue("second-value", name: "X-Test-Feature", for: provider.id)
+        XCTAssertFalse(loop.hasCurrentCustomConfiguration, "A loop holding the previous header must be rebuilt")
+
+        let refreshed = PiLoop(provider: .custom, model: model, sessionID: "header-cache-test", tools: []) { _ in
+            .init(text: "No tools", jpeg: nil, isError: false)
+        }
+        XCTAssertTrue(refreshed.hasCurrentCustomConfiguration)
+    }
+
     func testSavedHeaderIsPrivateAndFollowsCustomServiceFallback() async throws {
         let backup = "https://backup.model-server.test/v1"
         let provider = CustomProvider(endpoints: [
