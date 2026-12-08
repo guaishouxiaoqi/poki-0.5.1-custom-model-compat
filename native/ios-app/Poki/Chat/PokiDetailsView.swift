@@ -55,6 +55,10 @@ struct PokiDetailsView: View {
                         SettingsRow(title: "Memory", symbol: "bookmark", value: "\(isSample ? 10 : RoutineStore.shared.notes.count + RoutineStore.shared.usableSkills.count)")
                     }
                     .accessibilityIdentifier("moreSettings.memory")
+                    NavigationLink(value: SettingsRoute.skillFiles) {
+                        SettingsRow(title: "Skill Files", symbol: "doc.text")
+                    }
+                    .accessibilityIdentifier("details.skillFiles")
                 }
 
                 if !isSample {

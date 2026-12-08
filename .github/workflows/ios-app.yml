@@ -361,6 +361,16 @@ jobs:
             -only-testing:PokiTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/tests.log | grep -E "Test Case|error:|failed|passed|TEST (SUCCEEDED|FAILED)|\*\* " 
           grep -q "TEST SUCCEEDED" build/tests.log
 
+      - name: Skill Files settings navigation UI test (simulator)
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          xcodebuild test -project native/ios-app/Poki.xcodeproj -scheme Poki -configuration Debug \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build/sim \
+            -only-testing:PokiUITests/PokiDetailsSkillFilesUITests/testSkillFilesOpensFromSettingsBesideMemory \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ui-tests.log | grep -E "Test Case|error:|failed|passed|TEST (SUCCEEDED|FAILED)|[*][*] "
+          grep -q "TEST SUCCEEDED" build/ui-tests.log
+
       - uses: actions/upload-artifact@v4
         with:
           name: Poki-unsigned
