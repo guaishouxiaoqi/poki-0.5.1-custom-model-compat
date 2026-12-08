@@ -283,7 +283,8 @@ enum Harness {
                                             includeMemoryAttribution: Bool? = nil,
                                             includeCountedScroll: Bool? = nil,
                                             includeCountedScrollReply: Bool? = nil,
-                                            includeAutomaticUnlock: Bool = AppModel.automaticUnlockAvailable) -> (text: String, notes: [MemoryNote]) {
+                                            includeAutomaticUnlock: Bool = AppModel.automaticUnlockAvailable,
+                                            behaviorPreferences: String? = nil) -> (text: String, notes: [MemoryNote]) {
         let countedScroll = includeCountedScroll ?? (MessageScrollTarget.parse(task)?.messageCount != nil)
         let countedScrollReply = includeCountedScrollReply ?? countedScroll
         if inSplitView {
@@ -291,6 +292,7 @@ enum Harness {
             if countedScroll { parts.append(countedScrollSection(includeReply: countedScrollReply)) }
             if SensesContext.offered { parts.append(SensesContext.brief) }
             if ApprovalClassifier.mode == .reply { parts.append(replyApprovals) }
+            appendBehaviorPreferences(behaviorPreferences, to: &parts)
             return (parts.joined(separator: "\n\n"), [])
         }
         let namedBundleIDs = AppIconStore.bundleIDs(namedIn: task)
@@ -336,7 +338,14 @@ enum Harness {
         if let usual = SensesMemories.shared.usualAppLine(for: task) { parts.append(usual) }
         if let apps = appIDs(namedBundleIDs) { parts.append(apps) }
         if !brief.text.isEmpty { parts.append(brief.text) }
+        appendBehaviorPreferences(behaviorPreferences, to: &parts)
         return (parts.joined(separator: "\n\n"), brief.notes)
+    }
+
+    private static func appendBehaviorPreferences(_ preferences: String?, to parts: inout [String]) {
+        guard let instruction = BehaviorPreferences.taskInstruction(for: preferences) else { return }
+        parts.append(instruction)
+        parts.append(BehaviorPreferences.precedenceInstruction)
     }
 
     /// A result card's send button names the recipient only when the notes do (the card's description).

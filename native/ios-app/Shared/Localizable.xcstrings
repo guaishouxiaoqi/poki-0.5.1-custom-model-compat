@@ -1948,6 +1948,159 @@
         }
       }
     },
+    "Behavior Preferences" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行为偏好"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行為偏好"
+          }
+        }
+      }
+    },
+    "Facts, habits and skills Poki remembers will appear here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 记住的事实、习惯和技能会显示在这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 記住的事實、習慣與技能會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "For example: Start with the answer, keep replies concise, and use metric units." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "例如：先说答案，回复简洁，并使用公制单位。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "例如：先說答案，回覆簡潔，並使用公制單位。"
+          }
+        }
+      }
+    },
+    "For Every Task" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于每项任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "適用於每項任務"
+          }
+        }
+      }
+    },
+    "How Poki responds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 的回复方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 的回覆方式"
+          }
+        }
+      }
+    },
+    "Reply style and defaults across every task" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有任务中的回复风格和默认行为"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有任務中的回覆風格和預設行為"
+          }
+        }
+      }
+    },
+    "Separate from About You, which stores facts and memories." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与保存事实和记忆的“关于你”相互独立。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與保存事實和記憶的「關於你」彼此獨立。"
+          }
+        }
+      }
+    },
+    "%lld of %lld characters" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld 个字符"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld 個字元"
+          }
+        }
+      }
+    },
+    "Describe reply style and default behavior. This is separate from About You, which stores facts and memories. Changes save automatically and apply to new tasks. These preferences are guidance only; Poki’s fixed safety rules, required approvals, and your current request always take priority." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此描述回复风格和默认做法。这与保存事实和记忆的“关于你”相互独立。更改会自动保存，并应用于新任务。这些偏好仅作参考；Poki 的固定安全规则、必要的批准要求以及你当前的请求始终优先。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此描述回覆風格和預設做法。這與保存事實和記憶的「關於你」彼此獨立。更改會自動保存，並套用至新任務。這些偏好僅供參考；Poki 的固定安全規則、必要的核准要求及你目前的請求始終優先。"
+          }
+        }
+      }
+    },
     "Recent Updates" : {
       "extractionState" : "manual",
       "localizations" : {

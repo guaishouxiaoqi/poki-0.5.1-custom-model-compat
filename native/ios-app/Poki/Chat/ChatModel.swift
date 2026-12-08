@@ -841,7 +841,8 @@ final class ChatModel {
                                                    asking: taskAsks,
                                                    includeMemoryAttribution: !SkillStore.shared.notes.isEmpty,
                                                    includeCountedScroll: countedScroll != nil,
-                                                   includeCountedScrollReply: kind == .poki && countedScroll != nil)
+                                                   includeCountedScrollReply: kind == .poki && countedScroll != nil,
+                                                   behaviorPreferences: BehaviorPreferences.currentText)
             let instructions = [context.text, restoredContext, continuation].compactMap { $0 }.joined(separator: "\n\n")
             // Another model starts a new conversation on the model's side; the chat on screen stays.
             if client?.signature != "\(provider.rawValue)/\(model)" {
@@ -971,7 +972,8 @@ final class ChatModel {
                                                    asking: includeAskUser,
                                                    includeMemoryAttribution: includeMemoryAttribution,
                                                    includeCountedScroll: includeCountedScroll,
-                                                   includeCountedScrollReply: includeCountedScrollReply)
+                                                   includeCountedScrollReply: includeCountedScrollReply,
+                                                   behaviorPreferences: BehaviorPreferences.currentText)
             offeredMemories = context.notes
             // Connectors: the accounts used automatically and those the message mentions with @.
             let mentioned = ConnectorTools.mentioned(in: prepared.message)

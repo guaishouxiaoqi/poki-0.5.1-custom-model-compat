@@ -60,8 +60,25 @@ struct MemoryView: View {
         let about = library.about
         let apps = library.apps
         List {
+            if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Section {
+                    NavigationLink(value: SettingsRoute.behaviorPreferences) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Behavior Preferences").font(.allo(.body))
+                            Text("Reply style and defaults across every task")
+                                .font(.allo(.footnote))
+                                .foregroundStyle(Color(.secondaryLabel))
+                        }
+                    }
+                    .accessibilityIdentifier("memory.behaviorPreferences")
+                } header: {
+                    Group { MemoryHeader("For Every Task") }.settingsHeader()
+                } footer: {
+                    Group { Text("Separate from About You, which stores facts and memories.") }.settingsFooter()
+                }
+            }
             if library.items.isEmpty {
-                Section { MemoryEmptyCard(title: "No Memories Yet", message: "The preferences and habits Poki notes will appear here.", bear: true, add: startAdding) }
+                Section { MemoryEmptyCard(title: "No Memories Yet", message: "Facts, habits and skills Poki remembers will appear here.", bear: true, add: startAdding) }
                 // Senses' provisional memories wait for a yes even before the first note is kept.
                 SensesMemorySection()
             } else if !query.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -106,7 +123,7 @@ struct MemoryView: View {
         }
         .navigationTitle(AppLocalization.text("Memory"))
         .navigationBarTitleDisplayMode(.inline)
-        .headerlessTop(library.items.isEmpty)
+        .headerlessTop(library.items.isEmpty && !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         .toolbar {
             // Recent Updates is an icon (the owner, Nov 20 2026): words pushed the title off the centre,
             // and the dot sits on the icon's corner. On iOS 26 it shares one glass group with More.
