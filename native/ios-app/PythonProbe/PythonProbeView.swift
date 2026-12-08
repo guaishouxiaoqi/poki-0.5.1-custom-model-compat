@@ -13,29 +13,28 @@ struct PythonProbeView: View {
     #endif
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 18) {
-                Text("Embedded CPython validation").font(.title2.bold())
-                Text("Technical probe only. The app runs one fixed, bundled script; it does not accept or execute user-provided Python.")
-                    .foregroundStyle(.secondary)
-                Button(isRunning ? "Running…" : "Run fixed probe") { runProbe(writeReceipt: false) }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(isRunning || didRun)
-                ScrollView {
-                    Text(output).font(.system(.body, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(12)
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
-                Spacer()
+        // This view is pushed from Testing Options, which already owns the navigation stack.
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Embedded CPython validation").font(.title2.bold())
+            Text("Technical probe only. The app runs one fixed, bundled script; it does not accept or execute user-provided Python.")
+                .foregroundStyle(.secondary)
+            Button(isRunning ? "Running…" : "Run fixed probe") { runProbe(writeReceipt: false) }
+                .buttonStyle(.borderedProminent)
+                .disabled(isRunning || didRun)
+            ScrollView {
+                Text(output).font(.system(.body, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding()
-            .navigationTitle("Python Probe")
-            .task(id: scenePhase) {
-                // Simulator tests may pass the launch argument before the scene is foregrounded.
-                guard isCILaunch, !didRun, scenePhase == .active,
-                      UIApplication.shared.applicationState == .active else { return }
-                runProbe(writeReceipt: true)
-            }
+            .padding(12)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            Spacer()
+        }
+        .padding()
+        .navigationTitle("Python Probe")
+        .task(id: scenePhase) {
+            // Simulator tests may pass the launch argument before the scene is foregrounded.
+            guard isCILaunch, !didRun, scenePhase == .active,
+                  UIApplication.shared.applicationState == .active else { return }
+            runProbe(writeReceipt: true)
         }
     }
 
