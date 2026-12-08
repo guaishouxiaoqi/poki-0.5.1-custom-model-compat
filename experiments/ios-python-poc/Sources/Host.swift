@@ -16,6 +16,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
             urlSchemeTask.didFailWithError(URLError(.badURL))
             return
         }
+        NSLog("[PokiPythonPOC] resource request: \(url.absoluteString)")
 
         let components = url.pathComponents.filter { $0 != "/" }
         guard !components.isEmpty,
@@ -32,6 +33,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
 
         do {
             let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
+            NSLog("[PokiPythonPOC] resource loaded: \(fileURL.lastPathComponent), bytes=\(data.count)")
             let response = URLResponse(
                 url: url,
                 mimeType: Self.mimeType(for: fileURL.pathExtension),
@@ -42,6 +44,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
             urlSchemeTask.didReceive(data)
             urlSchemeTask.didFinish()
         } catch {
+            NSLog("[PokiPythonPOC] resource failed: \(fileURL.path), error=\(error)")
             urlSchemeTask.didFailWithError(error)
         }
     }
@@ -74,6 +77,7 @@ final class PokiHost: NSObject, WKScriptMessageHandlerWithReply {
 
     init(isCI: Bool) {
         self.isCI = isCI
+        NSLog("[PokiPythonPOC] host initialized, ci=\(isCI)")
     }
 
     func userContentController(
@@ -88,6 +92,7 @@ final class PokiHost: NSObject, WKScriptMessageHandlerWithReply {
             replyHandler(["error": "Invalid host request"], nil)
             return
         }
+        NSLog("[PokiPythonPOC] host request: \(method)")
 
         switch method {
         case "load_script":

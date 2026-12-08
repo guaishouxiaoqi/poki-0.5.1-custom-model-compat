@@ -6,6 +6,14 @@ DESTINATION="${1:-device}"
 CONFIGURATION="${2:-Release}"
 cd "$ROOT"
 
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  (while sleep 45; do
+    printf '[poki-poc-ci] build still active at %s UTC\n' "$(date -u +%H:%M:%S)"
+  done) &
+  HEARTBEAT_PID=$!
+  trap 'kill "$HEARTBEAT_PID" 2>/dev/null || true' EXIT
+fi
+
 case "$DESTINATION" in
   device)
     XCODE_DESTINATION="generic/platform=iOS"

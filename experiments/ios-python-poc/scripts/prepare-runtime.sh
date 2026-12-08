@@ -12,7 +12,9 @@ CACHE="$ROOT/build/downloads"
 
 mkdir -p "$CACHE" "$ROOT/build"
 if [ ! -f "$CACHE/$ARCHIVE" ]; then
-  curl --fail --location --silent --show-error "$URL" --output "$CACHE/$ARCHIVE"
+  echo "Downloading Pyodide ${VERSION} core archive…"
+  curl --fail --location --show-error --progress-bar --connect-timeout 30 --max-time 600 \
+    "$URL" --output "$CACHE/$ARCHIVE"
 fi
 printf '%s  %s\n' "$SHA256" "$CACHE/$ARCHIVE" | shasum -a 256 --check --status || {
   echo "Pyodide ${VERSION} archive checksum mismatch" >&2

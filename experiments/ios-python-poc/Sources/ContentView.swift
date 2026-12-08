@@ -34,6 +34,7 @@ private struct POCWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
+        NSLog("[PokiPythonPOC] creating WebView, ci=\(isCI), args=\(ProcessInfo.processInfo.arguments)")
         configuration.websiteDataStore = .default()
         configuration.setURLSchemeHandler(context.coordinator.schemeHandler, forURLScheme: "poki-poc")
         configuration.userContentController.addScriptMessageHandler(
@@ -80,6 +81,25 @@ private struct POCWebView: UIViewRepresentable {
                 return
             }
             decisionHandler(.allow)
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            NSLog("[PokiPythonPOC] navigation finished: \(webView.url?.absoluteString ?? "(nil)")")
+            webView.evaluateJavaScript("JSON.stringify({readyState:document.readyState,hasPyodide:typeof window.loadPyodide==='function',status:document.getElementById('status')?.textContent})") { value, error in
+                if let error {
+                    NSLog("[PokiPythonPOC] page probe failed: \(error)")
+                } else {
+                    NSLog("[PokiPythonPOC] page probe: \(String(describing: value))")
+                }
+            }
+        }
+
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            NSLog("[PokiPythonPOC] navigation failed: \(error)")
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            NSLog("[PokiPythonPOC] provisional navigation failed: \(error)")
         }
     }
 }
