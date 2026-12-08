@@ -182,9 +182,9 @@ jobs:
             build/sessions-after.png
             build/*.ips
 
-  # Run the chat Settings -> Skill Files navigation independently of the longer PokiCore suite.
+  # Run chat Settings -> Skill Files navigation on the same Xcode 27 SDK used by the IPA workflow.
   skill-files-ui:
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 210
     steps:
       - uses: actions/checkout@v4
@@ -202,9 +202,9 @@ jobs:
           path: |
             build/app-external
             ~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex
-          key: skill-files-ui-v1-${{ hashFiles('native/ios-app/project-base.yml', 'native/ios-app/project-external.yml', 'native/ios-app/Poki/**', 'native/ios-app/Shared/**', 'native/ios-app/PokiUITests/**', 'native/ios/**', 'native/launcher/**', 'native/codex-voice/**') }}
+          key: skill-files-ui-xcode27-v1-${{ hashFiles('native/ios-app/project-base.yml', 'native/ios-app/project-external.yml', 'native/ios-app/Poki/**', 'native/ios-app/Shared/**', 'native/ios-app/PokiUITests/**', 'native/ios/**', 'native/launcher/**', 'native/codex-voice/**') }}
           restore-keys: |
-            skill-files-ui-v1-
+            skill-files-ui-xcode27-v1-
 
       - id: codex-voice-sim-cache
         uses: actions/cache/restore@v4
@@ -280,7 +280,7 @@ jobs:
           path: |
             build/app-external
             ~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex
-          key: skill-files-ui-v1-${{ hashFiles('native/ios-app/project-base.yml', 'native/ios-app/project-external.yml', 'native/ios-app/Poki/**', 'native/ios-app/Shared/**', 'native/ios-app/PokiUITests/**', 'native/ios/**', 'native/launcher/**', 'native/codex-voice/**') }}
+          key: skill-files-ui-xcode27-v1-${{ hashFiles('native/ios-app/project-base.yml', 'native/ios-app/project-external.yml', 'native/ios-app/Poki/**', 'native/ios-app/Shared/**', 'native/ios-app/PokiUITests/**', 'native/ios/**', 'native/launcher/**', 'native/codex-voice/**') }}
 
   app:
     if: ${{ inputs.skill_files_only != true }}
