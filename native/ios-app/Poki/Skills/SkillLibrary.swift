@@ -23,17 +23,17 @@ enum SkillLibraryError: Error, LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .wrongFileName: "Choose a single file named SKILL.md."
-        case .tooLarge: "SKILL.md is larger than the 128 KB limit."
-        case .invalidUTF8: "SKILL.md must be valid UTF-8 Markdown."
-        case .malformedFrontMatter: "SKILL.md has malformed YAML front matter."
-        case .missingName: "SKILL.md must include a non-empty name field."
-        case .missingDescription: "SKILL.md must include a non-empty description field."
-        case .invalidName: "The skill name must use lowercase letters, numbers, and single hyphens only."
-        case .descriptionTooLong: "The skill description must be 1,024 characters or fewer."
-        case .duplicateName: "A skill with this name already exists. Choose whether to replace it or keep the existing skill."
-        case .notFound: "That imported skill is no longer available."
-        case .storageUnavailable: "Poki could not access its local skill folder."
+        case .wrongFileName: AppLocalization.text(LocalizedStringResource("Choose a single file named SKILL.md."))
+        case .tooLarge: AppLocalization.text(LocalizedStringResource("SKILL.md is larger than the 128 KB limit."))
+        case .invalidUTF8: AppLocalization.text(LocalizedStringResource("SKILL.md must be valid UTF-8 Markdown."))
+        case .malformedFrontMatter: AppLocalization.text(LocalizedStringResource("SKILL.md has malformed YAML front matter."))
+        case .missingName: AppLocalization.text(LocalizedStringResource("SKILL.md must include a non-empty name field."))
+        case .missingDescription: AppLocalization.text(LocalizedStringResource("SKILL.md must include a non-empty description field."))
+        case .invalidName: AppLocalization.text(LocalizedStringResource("The skill name must use lowercase letters, numbers, and single hyphens only."))
+        case .descriptionTooLong: AppLocalization.text(LocalizedStringResource("The skill description must be 1,024 characters or fewer."))
+        case .duplicateName: AppLocalization.text(LocalizedStringResource("A skill with this name already exists. Choose whether to replace it or keep the existing skill."))
+        case .notFound: AppLocalization.text(LocalizedStringResource("That imported skill is no longer available."))
+        case .storageUnavailable: AppLocalization.text(LocalizedStringResource("Poki could not access its local skill folder."))
         }
     }
 }
