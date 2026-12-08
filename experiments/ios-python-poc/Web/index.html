@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light dark">
+  <title>Poki Python POC</title>
+  <link rel="stylesheet" href="./app.css">
+  <script defer src="./runtime/pyodide.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <section class="intro">
+      <h1>独立 Python 脚本 POC</h1>
+      <p>脚本在本机 Pyodide/WebAssembly 中运行。示例宿主接口仅有 <code>get_info</code>、<code>echo</code>、<code>log</code>，目前不连接 Poki 生产能力。</p>
+    </section>
+
+    <div class="toolbar">
+      <button id="run" class="primary" type="button">运行脚本</button>
+      <button id="save" type="button">保存</button>
+      <span id="status" role="status">运行时按需加载；首次加载需要几秒钟。</span>
+    </div>
+
+    <label class="section-label" for="script">Python 脚本（最多 20,000 字符）</label>
+    <textarea id="script" aria-label="Python 脚本" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" wrap="off"></textarea>
+
+    <div class="output-heading">
+      <span class="section-label">运行输出</span>
+      <button id="clear" class="subtle" type="button">清空</button>
+    </div>
+    <pre id="output" aria-live="polite">等待运行。</pre>
+    <p class="footnote">POC 提示：脚本可访问 WebAssembly 的标准库；尚未提供 pip、系统自动化、文件/网络权限或真实 Poki API。</p>
+  </main>
+</body>
+</html>

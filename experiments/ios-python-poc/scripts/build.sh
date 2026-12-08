@@ -1,0 +1,62 @@
+#!/bin/bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DESTINATION="${1:-device}"
+CONFIGURATION="${2:-Release}"
+cd "$ROOT"
+
+case "$DESTINATION" in
+  device)
+    XCODE_DESTINATION="generic/platform=iOS"
+    PRODUCT_DIR="Release-iphoneos"
+    ;;
+  simulator)
+    XCODE_DESTINATION="generic/platform=iOS Simulator"
+    PRODUCT_DIR="Debug-iphonesimulator"
+    CONFIGURATION="Debug"
+    ;;
+  *)
+    echo "Usage: $0 device|simulator [Release|Debug]" >&2
+    exit 2
+    ;;
+esac
+
+scripts/prepare-runtime.sh
+command -v xcodegen >/dev/null || { echo "Install XcodeGen first: brew install xcodegen" >&2; exit 1; }
+xcodegen generate --spec project.yml
+
+DERIVED="$ROOT/build/DerivedData-${DESTINATION}"
+xcodebuild build \
+  -project "$ROOT/PokiPythonPOC.xcodeproj" \
+  -scheme PokiPythonPOC \
+  -configuration "$CONFIGURATION" \
+  -destination "$XCODE_DESTINATION" \
+  -derivedDataPath "$DERIVED" \
+  CODE_SIGNING_ALLOWED=NO \
+  CODE_SIGNING_REQUIRED=NO \
+  CODE_SIGN_IDENTITY='' \
+  | tee "$ROOT/build/xcodebuild-${DESTINATION}.log" \
+  | grep -E '(^|: )(error:|warning:)|BUILD (SUCCEEDED|FAILED)|\\*\\* '
+
+APP="$DERIVED/Build/Products/$PRODUCT_DIR/PokiPythonPOC.app"
+test -d "$APP" || { echo "Expected app bundle missing: $APP" >&2; exit 1; }
+
+if [ "$DESTINATION" = device ]; then
+  OUT="$ROOT/out"
+  STAGE="$ROOT/build/package-stage"
+  rm -rf "$STAGE"
+  mkdir -p "$STAGE/Payload" "$OUT"
+  ditto "$APP" "$STAGE/Payload/PokiPythonPOC.app"
+  ditto -c -k --keepParent --norsrc "$STAGE/Payload" "$OUT/PokiPythonPOC-unsigned.ipa"
+  shasum -a 256 "$OUT/PokiPythonPOC-unsigned.ipa" > "$OUT/SHA256SUMS"
+  unzip -t "$OUT/PokiPythonPOC-unsigned.ipa" >/dev/null
+  if unzip -l "$OUT/PokiPythonPOC-unsigned.ipa" | grep -qE '(_CodeSignature/|embedded.mobileprovision)'; then
+    echo "Expected a standard unsigned IPA without code signature or provisioning profile" >&2
+    exit 1
+  fi
+  echo "Unsigned iPhone IPA: $OUT/PokiPythonPOC-unsigned.ipa"
+  cat "$OUT/SHA256SUMS"
+else
+  echo "Simulator app: $APP"
+fi
