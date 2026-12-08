@@ -243,13 +243,17 @@ jobs:
         run: |
           set -euo pipefail
           UDID=$(xcrun simctl list devices available -j | python3 -c "
-          import json, sys
+          import json, re, sys
           devices = json.load(sys.stdin)['devices']
           sdk = tuple(int(v) for v in sys.argv[1].split('.'))
-          def version(runtime): return tuple(int(v) for v in runtime.rsplit('iOS-', 1)[1].split('-'))
-          runtimes = sorted((r for r in devices if 'iOS-' in r and version(r) <= sdk), key=version, reverse=True)
+          def version(runtime):
+              match = re.search(r'iOS-(\d+(?:-\d+)*)', runtime)
+              return tuple(int(v) for v in match.group(1).split('-')) if match else ()
+          runtimes = sorted((r for r in devices if version(r) and version(r) <= sdk), key=version, reverse=True)
           phones = [device for runtime in runtimes for device in devices[runtime] if device['name'].startswith('iPhone')]
           pro = [device for device in phones if 'Pro' in device['name'] and 'Max' not in device['name']]
+          if not phones:
+              raise SystemExit('No available iPhone simulator runtime compatible with iOS ' + sys.argv[1])
           print((pro or phones)[0]['udid'])" "$(xcrun --sdk iphonesimulator --show-sdk-version)")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           STATE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; udid=sys.argv[1]; print(next(d['state'] for group in json.load(sys.stdin)['devices'].values() for d in group if d['udid']==udid))" "$UDID")
