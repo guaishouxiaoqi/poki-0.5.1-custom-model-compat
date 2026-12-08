@@ -174,6 +174,78 @@ jobs:
             build/sessions-after.png
             build/*.ips
 
+  # Run the chat Settings -> Skill Files navigation independently of the longer PokiCore suite.
+  skill-files-ui:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.ref }}" }
+
+      - name: Use the newest Xcode
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version && xcrun --sdk iphonesimulator --show-sdk-version
+
+      - name: Restore external app SwiftPM cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build/app-external
+          key: skill-files-ui-${{ github.sha }}
+          restore-keys: |
+            ipa-xcode27-
+
+      - name: PokiLauncher for the simulator
+        run: |
+          set -euo pipefail
+          native/launcher/fetch-idevice.sh
+          rustup update stable --no-self-update && rustup default stable
+          rustup target add aarch64-apple-ios-sim
+          cargo build --release --locked --target aarch64-apple-ios-sim --manifest-path native/launcher/Cargo.toml
+
+      - name: Assets and external Xcode project
+        run: |
+          set -euo pipefail
+          native/ios-app/scripts/make-assets.sh
+          brew install xcodegen
+          xcodegen generate --spec native/ios-app/project-external.yml
+
+      - name: Select and boot an iPhone simulator
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          sdk = tuple(int(v) for v in sys.argv[1].split('.'))
+          def version(runtime): return tuple(int(v) for v in runtime.rsplit('iOS-', 1)[1].split('-'))
+          runtimes = sorted((r for r in devices if 'iOS-' in r and version(r) <= sdk), key=version, reverse=True)
+          phones = [device for runtime in runtimes for device in devices[runtime] if device['name'].startswith('iPhone')]
+          pro = [device for device in phones if 'Pro' in device['name'] and 'Max' not in device['name']]
+          print((pro or phones)[0]['udid'])" "$(xcrun --sdk iphonesimulator --show-sdk-version)")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          STATE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; udid=sys.argv[1]; print(next(d['state'] for group in json.load(sys.stdin)['devices'].values() for d in group if d['udid']==udid))" "$UDID")
+          if [ "$STATE" != "Booted" ]; then xcrun simctl boot "$UDID"; fi
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Skill Files settings navigation UI test
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild test -project native/ios-app/PokiExternal.xcodeproj -scheme Poki -configuration Debug \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build/app-external \
+            -only-testing:PokiUITests/PokiDetailsSkillFilesUITests/testSkillFilesOpensFromSettingsBesideMemory \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 2>&1 | tee build/skillfiles-ui.log | grep -E "Test Case|error:|failed|passed|TEST (SUCCEEDED|FAILED)|\\*\\* "
+          grep -q "TEST SUCCEEDED" build/skillfiles-ui.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skill-files-ui-test
+          path: build/skillfiles-ui.log
+          if-no-files-found: ignore
+
   app:
     runs-on: macos-latest
     timeout-minutes: 90
@@ -360,16 +432,6 @@ jobs:
             -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build/sim \
             -only-testing:PokiTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/tests.log | grep -E "Test Case|error:|failed|passed|TEST (SUCCEEDED|FAILED)|\*\* " 
           grep -q "TEST SUCCEEDED" build/tests.log
-
-      - name: Skill Files settings navigation UI test (simulator)
-        timeout-minutes: 15
-        run: |
-          set -o pipefail
-          xcodebuild test -project native/ios-app/Poki.xcodeproj -scheme Poki -configuration Debug \
-            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build/sim \
-            -only-testing:PokiUITests/PokiDetailsSkillFilesUITests/testSkillFilesOpensFromSettingsBesideMemory \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/ui-tests.log | grep -E "Test Case|error:|failed|passed|TEST (SUCCEEDED|FAILED)|[*][*] "
-          grep -q "TEST SUCCEEDED" build/ui-tests.log
 
       - uses: actions/upload-artifact@v4
         with:
