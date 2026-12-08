@@ -26,9 +26,9 @@ rm -f "$DATA/Documents/pyodide-poc-receipt.json"
 xcrun simctl launch "$UDID" "$BUNDLE" -pokiPyodideCI
 
 RECEIPT="$DATA/Documents/pyodide-poc-receipt.json"
-for _ in $(seq 1 180); do
+for attempt in $(seq 1 180); do
   [ -s "$RECEIPT" ] && break
-  if [ $((_ % 15)) -eq 0 ]; then echo "Waiting for Pyodide CI receipt (${_} seconds)…"; fi
+  if (( attempt % 15 == 0 )); then echo "Waiting for Pyodide CI receipt (${attempt} seconds)…"; fi
   sleep 1
 done
 if [ ! -s "$RECEIPT" ]; then
