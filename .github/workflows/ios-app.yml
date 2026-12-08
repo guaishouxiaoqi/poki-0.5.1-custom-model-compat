@@ -185,7 +185,7 @@ jobs:
   # Run the chat Settings -> Skill Files navigation independently of the longer PokiCore suite.
   skill-files-ui:
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.ref }}" }
@@ -196,13 +196,23 @@ jobs:
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version && xcrun --sdk iphonesimulator --show-sdk-version
 
-      - name: Restore external app SwiftPM cache
+      - id: xcode-sim-cache
         uses: actions/cache/restore@v4
         with:
-          path: build/app-external
-          key: skill-files-ui-${{ github.sha }}
+          path: |
+            build/app-external
+            ~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex
+          key: skill-files-ui-v1-${{ hashFiles('native/ios-app/project-base.yml', 'native/ios-app/project-external.yml', 'native/ios-app/Poki/**', 'native/ios-app/Shared/**', 'native/ios-app/PokiUITests/**', 'native/ios/**', 'native/launcher/**', 'native/codex-voice/**') }}
           restore-keys: |
-            ipa-xcode27-
+            skill-files-ui-v1-
+
+      - id: codex-voice-sim-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build/codex-voice/aarch64-apple-ios-sim/target/aarch64-apple-ios-sim/release
+          key: codex-voice-sim-v1-${{ hashFiles('native/codex-voice/build.sh', 'native/codex-voice/Cargo.toml', 'native/codex-voice/src/**', 'native/codex-voice/poki_codex_voice.h') }}
+          restore-keys: |
+            codex-voice-sim-v1-
 
       - name: PokiLauncher for the simulator
         run: |
@@ -211,6 +221,16 @@ jobs:
           rustup update stable --no-self-update && rustup default stable
           rustup target add aarch64-apple-ios-sim
           cargo build --release --locked --target aarch64-apple-ios-sim --manifest-path native/launcher/Cargo.toml
+
+      - name: Codex Voice for the simulator
+        timeout-minutes: 120
+        run: native/codex-voice/build.sh build aarch64-apple-ios-sim
+
+      - uses: actions/cache/save@v4
+        if: always() && steps.codex-voice-sim-cache.outputs.cache-hit != 'true' && hashFiles('build/codex-voice/aarch64-apple-ios-sim/target/aarch64-apple-ios-sim/release/**') != ''
+        with:
+          path: build/codex-voice/aarch64-apple-ios-sim/target/aarch64-apple-ios-sim/release
+          key: codex-voice-sim-v1-${{ hashFiles('native/codex-voice/build.sh', 'native/codex-voice/Cargo.toml', 'native/codex-voice/src/**', 'native/codex-voice/poki_codex_voice.h') }}
 
       - name: Assets and external Xcode project
         run: |
@@ -237,7 +257,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
 
       - name: Skill Files settings navigation UI test
-        timeout-minutes: 30
+        timeout-minutes: 60
         run: |
           set -o pipefail
           mkdir -p build
@@ -253,6 +273,14 @@ jobs:
           name: skill-files-ui-test
           path: build/skillfiles-ui.log
           if-no-files-found: ignore
+
+      - uses: actions/cache/save@v4
+        if: always() && steps.xcode-sim-cache.outputs.cache-hit != 'true' && hashFiles('build/app-external/**') != ''
+        with:
+          path: |
+            build/app-external
+            ~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex
+          key: skill-files-ui-v1-${{ hashFiles('native/ios-app/project-base.yml', 'native/ios-app/project-external.yml', 'native/ios-app/Poki/**', 'native/ios-app/Shared/**', 'native/ios-app/PokiUITests/**', 'native/ios/**', 'native/launcher/**', 'native/codex-voice/**') }}
 
   app:
     if: ${{ inputs.skill_files_only != true }}
