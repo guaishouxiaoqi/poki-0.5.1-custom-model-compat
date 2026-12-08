@@ -32,7 +32,7 @@ for attempt in $(seq 1 180); do
   sleep 1
 done
 if [ ! -s "$RECEIPT" ]; then
-  xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'process == "PokiPythonPOC"' > "$ROOT/build/simulator-system.log" 2>/dev/null || true
+  xcrun simctl spawn "$UDID" log show --last 10m --style compact --predicate 'process == "PokiPythonPOC"' > "$ROOT/build/simulator-system.log" 2>/dev/null || true
   echo "POC did not write a simulator receipt; see build/simulator-system.log" >&2
   tail -n 100 "$ROOT/build/simulator-system.log" 2>/dev/null || true
   exit 1
