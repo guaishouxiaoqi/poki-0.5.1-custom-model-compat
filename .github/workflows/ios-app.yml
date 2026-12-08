@@ -6,6 +6,12 @@ name: iOS app
 on:
   # Manual only (Actions > Run workflow), so nothing runs on every push in this repository.
   workflow_dispatch:
+    inputs:
+      skill_files_only:
+        description: Run only the Skill Files settings navigation UI test
+        required: false
+        type: boolean
+        default: false
   # The release workflow builds the app from the tagged commit with the release's version.
   workflow_call:
     inputs:
@@ -13,6 +19,7 @@ on:
       build: { type: string, required: true }
       # The commit to test (promote-alpha.yml passes the pre-alpha's); default the calling run's.
       ref: { type: string, required: false, default: '' }
+      skill_files_only: { type: boolean, required: false, default: false }
 
 permissions:
   contents: read
@@ -21,6 +28,7 @@ jobs:
   # Poki's in-process automation code on a fresh simulator: read, tap, type and read back; open,
   # switch and end apps; and the idle cycle (close the session, refuse a touch, open a new one).
   inprocess:
+    if: ${{ inputs.skill_files_only != true }}
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
@@ -54,7 +62,7 @@ jobs:
   # endpoint; the owner's task runs through the real pi loop (plan, open Settings, look, finish), the
   # session is saved, then an outside agent's ask_poki hands a second task to Poki's agent.
   agent-chat:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.skill_files_only != true
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -247,6 +255,7 @@ jobs:
           if-no-files-found: ignore
 
   app:
+    if: ${{ inputs.skill_files_only != true }}
     runs-on: macos-latest
     timeout-minutes: 90
     steps:
