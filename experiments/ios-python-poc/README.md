@@ -52,7 +52,7 @@ brew install xcodegen
 
 `build.sh device` 生成 `out/PokiPythonPOC-unsigned.ipa` 和 SHA-256。IPA 不含签名/描述文件，由用户自行签名安装；不生成 SideStore 包。真机本地构建需在 Xcode 中提供有效签名后安装运行；该自动构建只用于交付标准未签名 IPA。
 
-`simulator-test.sh` 会在 iOS Simulator 自动打开 POC，执行默认用户脚本，并核对 Python 版本、`get_info` 和宿主 echo 往返，写出 `build/simulator-receipt.json`。仓库工作流 `.github/workflows/ios-pyodide-poc.yml` 会分别执行模拟器验证和 arm64 iPhone 未签名构建。
+`simulator-test.sh` 会在 iOS Simulator 自动打开 POC，执行默认用户脚本，并分别核对 Python 版本、`get_info`、`echo` 和 `log` 宿主响应，写出 `build/simulator-receipt.json`。仓库工作流 `.github/workflows/ios-pyodide-poc.yml` 会分别执行模拟器验证和 arm64 iPhone 未签名构建。
 
 ## 参考来源
 

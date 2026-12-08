@@ -22,11 +22,14 @@ case "$DESTINATION" in
     ;;
 esac
 
+echo "Preparing the pinned offline Pyodide runtime…"
 scripts/prepare-runtime.sh
 command -v xcodegen >/dev/null || { echo "Install XcodeGen first: brew install xcodegen" >&2; exit 1; }
+echo "Generating the isolated PokiPythonPOC Xcode project…"
 xcodegen generate --spec project.yml
 
 DERIVED="$ROOT/build/DerivedData-${DESTINATION}"
+echo "Building ${DESTINATION} target with Xcode; streaming build output for CI progress…"
 xcodebuild build \
   -project "$ROOT/PokiPythonPOC.xcodeproj" \
   -scheme PokiPythonPOC \
@@ -36,8 +39,7 @@ xcodebuild build \
   CODE_SIGNING_ALLOWED=NO \
   CODE_SIGNING_REQUIRED=NO \
   CODE_SIGN_IDENTITY='' \
-  | tee "$ROOT/build/xcodebuild-${DESTINATION}.log" \
-  | grep -E '(^|: )(error:|warning:)|BUILD (SUCCEEDED|FAILED)|\\*\\* '
+  | tee "$ROOT/build/xcodebuild-${DESTINATION}.log"
 
 APP="$DERIVED/Build/Products/$PRODUCT_DIR/PokiPythonPOC.app"
 test -d "$APP" || { echo "Expected app bundle missing: $APP" >&2; exit 1; }

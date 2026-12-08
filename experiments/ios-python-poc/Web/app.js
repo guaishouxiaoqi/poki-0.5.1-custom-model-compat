@@ -106,8 +106,8 @@ async function saveCurrentScript() {
   await callNative("save_script", { source: editor.value });
 }
 
-async function reportCI(result) {
-  if (!isCI) return;
+async function reportCI(result, enabled) {
+  if (!isCI || !enabled) return;
   try {
     await callNative("ci_result", result);
   } catch (error) {
@@ -125,6 +125,7 @@ async function runScript({ ci = false } = {}) {
   let runtimeVersion = "";
   let errorText = "";
   let succeeded = false;
+  let hostChecks = {};
   showStatus("正在准备运行…");
 
   try {
@@ -133,6 +134,10 @@ async function runScript({ ci = false } = {}) {
     runtimeVersion = await runtime.runPythonAsync("import sys; sys.version.split()[0]");
     showStatus("正在执行用户脚本…");
     await runtime.runPythonAsync(editor.value);
+    if (ci) {
+      const checksJSON = await runtime.runPythonAsync("import json; json.dumps(globals().get('_poki_host_checks', {}))");
+      hostChecks = JSON.parse(checksJSON);
+    }
     succeeded = true;
     showStatus("运行完成");
   } catch (error) {
@@ -140,14 +145,18 @@ async function runScript({ ci = false } = {}) {
     appendOutput(`${errorText}\n`);
     showStatus("运行失败；可查看下方错误输出");
   } finally {
-    const hostRoundTrip = outputText.includes("Host echo: POKI_ECHO_OK");
+    const hostRoundTrip = hostChecks.get_info === true
+      && hostChecks.echo === true
+      && hostChecks.log === true
+      && outputText.includes("Host echo: POKI_ECHO_OK");
     await reportCI({
       ok: succeeded && runtimeVersion.startsWith("3.13.") && hostRoundTrip,
       runtime: runtimeVersion,
       hostRoundTrip,
+      hostChecks,
       output: outputText,
       error: errorText,
-    });
+    }, ci);
     isRunning = false;
     runButton.disabled = false;
     saveButton.disabled = false;

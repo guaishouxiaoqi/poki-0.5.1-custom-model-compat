@@ -141,6 +141,7 @@ final class PokiHost: NSObject, WKScriptMessageHandlerWithReply {
                 "ok": payload["ok"] as? Bool ?? false,
                 "runtime": payload["runtime"] as? String ?? "",
                 "hostRoundTrip": payload["hostRoundTrip"] as? Bool ?? false,
+                "hostChecks": payload["hostChecks"] as? [String: Bool] ?? [:],
                 "platform": "ios",
                 "iosVersion": UIDevice.current.systemVersion,
                 "output": String((payload["output"] as? String ?? "").prefix(8_192)),
