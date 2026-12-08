@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       skill_files_only:
-        description: Run only the Skill Files settings navigation UI test
+        description: Run only the Skill Files UI and storage regression tests
         required: false
         type: boolean
         default: false
@@ -267,15 +267,27 @@ jobs:
           mkdir -p build
           xcodebuild test -project native/ios-app/PokiExternal.xcodeproj -scheme Poki -configuration Debug \
             -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build/app-external \
-            -only-testing:PokiUITests/PokiDetailsSkillFilesUITests/testSkillFilesOpensFromSettingsBesideMemory \
+            -only-testing:PokiUITests/PokiDetailsSkillFilesUITests \
             CODE_SIGNING_ALLOWED=NO ARCHS=arm64 2>&1 | tee build/skillfiles-ui.log | grep -E "Test Case|error:|failed|passed|TEST (SUCCEEDED|FAILED)|\\*\\* "
           grep -q "TEST SUCCEEDED" build/skillfiles-ui.log
+
+      - name: Skill Library persistence, recovery, and tool tests
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          xcodebuild test -project native/ios-app/PokiExternal.xcodeproj -scheme Poki -configuration Debug \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build/app-external \
+            -only-testing:PokiTests/SkillLibraryTests \
+            CODE_SIGNING_ALLOWED=NO ARCHS=arm64 2>&1 | tee build/skill-library-tests.log | grep -E "Test Case|error:|failed|passed|TEST (SUCCEEDED|FAILED)|\\*\\* "
+          grep -q "TEST SUCCEEDED" build/skill-library-tests.log
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: skill-files-ui-test
-          path: build/skillfiles-ui.log
+          path: |
+            build/skillfiles-ui.log
+            build/skill-library-tests.log
           if-no-files-found: ignore
 
       - uses: actions/cache/save@v4

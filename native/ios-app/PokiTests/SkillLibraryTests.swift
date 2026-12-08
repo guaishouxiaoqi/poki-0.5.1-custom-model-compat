@@ -84,6 +84,7 @@ final class SkillLibraryTests: XCTestCase {
         let lib = library()
         let first = try lib.prepareImport(from: source(skill(body: "# First version")))
         try lib.save(first)
+        XCTAssertEqual(lib.skills.map(\.name), ["pdf"], "A successful import must appear in the current list immediately")
 
         let second = try lib.prepareImport(from: source(skill(description: "Updated description.", body: "# Second version")))
         XCTAssertThrowsError(try lib.save(second)) {
@@ -98,6 +99,60 @@ final class SkillLibraryTests: XCTestCase {
         let afterReplacement = SkillLibrary(directory: root.appendingPathComponent("library", isDirectory: true))
         XCTAssertEqual(afterReplacement.skill(named: "pdf")?.description, "Updated description.")
         XCTAssertEqual(afterReplacement.skill(named: "pdf")?.markdown, second.markdown)
+    }
+
+    func testOrphanedSameNameEntryIsVisibleAndCanBeRemoved() throws {
+        let directory = root.appendingPathComponent("library", isDirectory: true)
+        let orphan = directory.appendingPathComponent("pdf", isDirectory: true)
+        try FileManager.default.createDirectory(at: orphan, withIntermediateDirectories: true)
+        let lib = SkillLibrary(directory: directory)
+
+        XCTAssertTrue(lib.nameExists("pdf"))
+        XCTAssertTrue(lib.skills.isEmpty)
+        XCTAssertEqual(lib.unavailableSkillNames, ["pdf"], "A same-name entry excluded from skill_list must remain manageable")
+        XCTAssertThrowsError(try lib.load(named: "pdf"))
+
+        try lib.remove(named: "pdf")
+        XCTAssertFalse(lib.nameExists("pdf"))
+        XCTAssertTrue(lib.unavailableSkillNames.isEmpty)
+        XCTAssertThrowsError(try SkillLibrary(directory: directory).load(named: "pdf"))
+    }
+
+    func testExplicitReplacementRepairsAnOrphanedDirectory() throws {
+        let directory = root.appendingPathComponent("library", isDirectory: true)
+        let orphan = directory.appendingPathComponent("pdf", isDirectory: true)
+        try FileManager.default.createDirectory(at: orphan, withIntermediateDirectories: true)
+        let lib = SkillLibrary(directory: directory)
+        let document = try lib.prepareImport(from: source(skill(body: "# Recovered")))
+
+        XCTAssertThrowsError(try lib.save(document)) {
+            XCTAssertEqual($0 as? SkillLibraryError, .duplicateName)
+        }
+        try lib.save(document, replacingExisting: true)
+        XCTAssertEqual(lib.skills.map(\.name), ["pdf"])
+        XCTAssertTrue(lib.unavailableSkillNames.isEmpty)
+        XCTAssertTrue(try lib.load(named: "pdf").markdown.contains("# Recovered"))
+    }
+
+    func testRemoveSynchronizesListCatalogueAndSkillLoad() throws {
+        let lib = library()
+        let document = try lib.prepareImport(from: source(skill(body: "# Load only while present")))
+        try lib.save(document)
+
+        XCTAssertEqual(lib.skills.map(\.name), ["pdf"])
+        XCTAssertTrue(lib.catalogueJSON().contains("\"name\":\"pdf\""))
+        XCTAssertTrue(try lib.load(named: "pdf").markdown.contains("# Load only while present"))
+
+        try lib.remove(document)
+        XCTAssertTrue(lib.skills.isEmpty)
+        XCTAssertEqual(lib.catalogueJSON(), "[]")
+        XCTAssertFalse(lib.nameExists("pdf"))
+        XCTAssertThrowsError(try lib.load(named: "pdf")) {
+            XCTAssertEqual($0 as? SkillLibraryError, .notFound)
+        }
+        let reopened = SkillLibrary(directory: root.appendingPathComponent("library", isDirectory: true))
+        XCTAssertTrue(reopened.skills.isEmpty)
+        XCTAssertTrue(reopened.unavailableSkillNames.isEmpty)
     }
 
     func testCatalogueContainsOnlyNameAndDescriptionAndLoadRejectsPaths() throws {

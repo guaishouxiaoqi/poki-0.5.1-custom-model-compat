@@ -46,16 +46,21 @@ final class SkillLibrary {
     static let maximumFileBytes = 128 * 1024
     static let maximumDescriptionCharacters = 1_024
 
+    static func defaultDirectory(fileManager: FileManager = .default) -> URL {
+        let support = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? fileManager.temporaryDirectory
+        return support.appendingPathComponent("Poki", isDirectory: true)
+            .appendingPathComponent("Skills", isDirectory: true).standardizedFileURL
+    }
+
     private let directory: URL
     private let fileManager: FileManager
     private(set) var skills: [SkillDocument] = []
+    private(set) var unavailableSkillNames: [String] = []
 
     init(directory: URL? = nil, fileManager: FileManager = .default) {
         self.fileManager = fileManager
-        let support = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? fileManager.temporaryDirectory
-        self.directory = (directory ?? support.appendingPathComponent("Poki", isDirectory: true)
-            .appendingPathComponent("Skills", isDirectory: true)).standardizedFileURL
+        self.directory = (directory ?? Self.defaultDirectory(fileManager: fileManager)).standardizedFileURL
         reload()
     }
 
@@ -80,8 +85,12 @@ final class SkillLibrary {
         let target = fileURL(for: validated.name)
         let folderExists = fileManager.fileExists(atPath: folder.path)
         guard !folderExists || replacingExisting else { throw SkillLibraryError.duplicateName }
-        guard folder.deletingLastPathComponent() == directory,
-              target.deletingLastPathComponent() == folder else { throw SkillLibraryError.invalidName }
+        guard Self.isDirectChild(folder, of: directory),
+              Self.isDirectChild(target, of: folder) else { throw SkillLibraryError.invalidName }
+        var stagingFolder: URL?
+        defer {
+            if let stagingFolder { try? fileManager.removeItem(at: stagingFolder) }
+        }
         do {
             try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
             if folderExists {
@@ -95,9 +104,18 @@ final class SkillLibrary {
                         throw SkillLibraryError.storageUnavailable
                     }
                 }
+                try Data(validated.markdown.utf8).write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            } else {
+                // Commit a complete skill directory in one same-volume move, so an interrupted
+                // import cannot leave a final-name folder that blocks the next import.
+                let staging = directory.appendingPathComponent(".skill-import-\(UUID().uuidString)", isDirectory: true).standardizedFileURL
+                stagingFolder = staging
+                try fileManager.createDirectory(at: staging, withIntermediateDirectories: false)
+                let stagedFile = staging.appendingPathComponent("SKILL.md", isDirectory: false)
+                try Data(validated.markdown.utf8).write(to: stagedFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                try fileManager.moveItem(at: staging, to: folder)
+                stagingFolder = nil
             }
-            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
-            try Data(validated.markdown.utf8).write(to: target, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             reload()
         } catch let error as SkillLibraryError {
             throw error
@@ -107,12 +125,21 @@ final class SkillLibrary {
     }
 
     func remove(_ document: SkillDocument) throws {
-        guard nameExists(document.name) else { throw SkillLibraryError.notFound }
-        let targetFolder = folderURL(for: document.name)
-        guard targetFolder.deletingLastPathComponent() == directory else { throw SkillLibraryError.storageUnavailable }
+        try remove(named: document.name)
+    }
+
+    /// Remove a valid skill or a same-name local entry that could not be loaded.
+    func remove(named name: String) throws {
+        guard Self.isSafeName(name) else { throw SkillLibraryError.invalidName }
+        let targetFolder = folderURL(for: name)
+        guard Self.isDirectChild(targetFolder, of: directory) else { throw SkillLibraryError.storageUnavailable }
+        guard fileManager.fileExists(atPath: targetFolder.path) else { throw SkillLibraryError.notFound }
         do {
-            let values = try targetFolder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            guard values.isDirectory == true, values.isSymbolicLink != true else { throw SkillLibraryError.storageUnavailable }
+            let values = try targetFolder.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey])
+            // Removing a symlink unlinks only the link; it never traverses its destination.
+            guard values.isSymbolicLink == true || values.isDirectory == true || values.isRegularFile == true else {
+                throw SkillLibraryError.storageUnavailable
+            }
             try fileManager.removeItem(at: targetFolder)
             reload()
         } catch let error as SkillLibraryError {
@@ -138,21 +165,33 @@ final class SkillLibrary {
         do {
             try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
             let folders = try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey], options: [.skipsHiddenFiles])
-            skills = folders.compactMap { folder in
-                guard Self.isSafeName(folder.lastPathComponent),
-                      let folderValues = try? folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
-                      folderValues.isDirectory == true, folderValues.isSymbolicLink != true else { return nil }
+            var loaded: [SkillDocument] = []
+            var unavailable: [String] = []
+            for folder in folders {
+                let name = folder.lastPathComponent
+                guard Self.isSafeName(name) else { continue }
+                guard let folderValues = try? folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+                      folderValues.isDirectory == true, folderValues.isSymbolicLink != true else {
+                    unavailable.append(name)
+                    continue
+                }
                 let file = folder.appendingPathComponent("SKILL.md", isDirectory: false).standardizedFileURL
-                guard file.deletingLastPathComponent() == folder,
+                guard Self.isDirectChild(file, of: folder),
                       let fileValues = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
                       fileValues.isRegularFile == true, fileValues.isSymbolicLink != true,
                       let data = try? Self.readBoundedFile(at: file),
                       let document = try? Self.parse(data: data),
-                      document.name.caseInsensitiveCompare(folder.lastPathComponent) == .orderedSame else { return nil }
-                return document
-            }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+                      document.name.caseInsensitiveCompare(name) == .orderedSame else {
+                    unavailable.append(name)
+                    continue
+                }
+                loaded.append(document)
+            }
+            skills = loaded.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            unavailableSkillNames = unavailable.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
         } catch {
             skills = []
+            unavailableSkillNames = []
         }
     }
 
@@ -170,7 +209,7 @@ final class SkillLibrary {
         guard Self.isSafeName(name), let entry = skill(named: name) else { throw SkillLibraryError.notFound }
         let folder = folderURL(for: entry.name)
         let file = fileURL(for: entry.name)
-        guard folder.deletingLastPathComponent() == directory, file.deletingLastPathComponent() == folder else {
+        guard Self.isDirectChild(folder, of: directory), Self.isDirectChild(file, of: folder) else {
             throw SkillLibraryError.storageUnavailable
         }
         do {
@@ -196,6 +235,10 @@ final class SkillLibrary {
 
     private func fileURL(for name: String) -> URL {
         folderURL(for: name).appendingPathComponent("SKILL.md", isDirectory: false).standardizedFileURL
+    }
+
+    private static func isDirectChild(_ candidate: URL, of parent: URL) -> Bool {
+        candidate.standardizedFileURL.deletingLastPathComponent().path == parent.standardizedFileURL.path
     }
 
     private static func isSafeName(_ name: String) -> Bool {

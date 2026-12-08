@@ -21,4 +21,34 @@ final class PokiDetailsSkillFilesUITests: XCTestCase {
         XCTAssertTrue(app.buttons["skillFiles.import"].waitForExistence(timeout: 10),
                       "The opened page must expose the SKILL.md import action")
     }
+
+    func testSkillFilesCanRemoveValidAndUnreadableEntries() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-pokiUITestConversationSearch", "YES", "-pokiUITestSkillFiles", "YES",
+                                "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+
+        let skillFiles = app.descendants(matching: .any)["details.skillFiles"]
+        XCTAssertTrue(skillFiles.waitForExistence(timeout: 20), "The chat Settings page must expose Skill Files")
+        skillFiles.tap()
+
+        let orphanRemove = app.buttons["skillFiles.unavailable.remove.uitest-orphan"]
+        XCTAssertTrue(orphanRemove.waitForExistence(timeout: 10), "An orphaned same-name entry must have a visible Remove action")
+        orphanRemove.tap()
+        XCTAssertFalse(app.staticTexts["uitest-orphan"].exists, "Removing an unreadable entry must refresh the list")
+
+        let validRow = app.descendants(matching: .any)["skillFiles.row.uitest-valid"]
+        XCTAssertTrue(validRow.waitForExistence(timeout: 10), "A saved valid skill must appear in the list")
+        validRow.tap()
+        XCTAssertTrue(app.navigationBars["uitest-valid"].waitForExistence(timeout: 10), "The skill detail must open")
+
+        let detailRemove = app.buttons["skillFiles.detail.remove"]
+        for _ in 0..<4 where !detailRemove.isHittable { app.swipeUp() }
+        XCTAssertTrue(detailRemove.isHittable, "The detail page must expose a direct Remove action")
+        detailRemove.tap()
+
+        XCTAssertTrue(app.buttons["skillFiles.import"].waitForExistence(timeout: 10), "Removing the last skill must return to the list")
+        XCTAssertTrue(app.staticTexts["No Skill Files Yet"].exists, "The empty state must match the removed skill")
+        XCTAssertFalse(app.descendants(matching: .any)["skillFiles.row.uitest-valid"].exists)
+    }
 }

@@ -4,6 +4,17 @@ name: iOS IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: CFBundleShortVersionString (default native/ios-app/VERSION)
+        required: false
+        type: string
+        default: ''
+      build:
+        description: CFBundleVersion (set explicitly for numbered test builds)
+        required: false
+        type: string
+        default: ''
   # Builds the app from the calling run's commit with a given version (the steps are in .github/actions/build-ipa).
   workflow_call:
     inputs:
@@ -25,8 +36,8 @@ jobs:
       - id: build
         uses: ./.github/actions/build-ipa
         with:
-          version: ${{ inputs.version }}
-          build: ${{ inputs.build }}
+          version: ${{ inputs.version || '' }}
+          build: ${{ inputs.build || '' }}
           editions: ${{ inputs.editions || 'external' }}
       - uses: actions/upload-artifact@v4
         with:

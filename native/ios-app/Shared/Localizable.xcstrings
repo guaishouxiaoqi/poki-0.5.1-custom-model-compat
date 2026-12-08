@@ -50679,6 +50679,54 @@
           }
         }
       }
+    },
+    "Couldn’t Remove Skill" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法移除技能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法移除技能"
+          }
+        }
+      }
+    },
+    "Remove Skill" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除技能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除技能"
+          }
+        }
+      }
+    },
+    "This saved entry can’t be read. Remove it or import a replacement with the same name." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取此已保存条目。请将其移除，或导入同名技能进行替换。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取此已儲存項目。請將其移除，或匯入同名技能進行替換。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
