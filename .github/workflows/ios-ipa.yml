@@ -28,6 +28,7 @@ permissions:
 
 jobs:
   app:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.version != 'python-probe' }}
     # The Xcode 27 image: the iOS 27.1 SDK or later, which the iPhone Duo needs (build-ipa).
     runs-on: xcode-27
     timeout-minutes: 90
@@ -66,3 +67,52 @@ jobs:
             build/app-local
             ~/Library/Developer/Xcode/DerivedData/ModuleCache.noindex
           key: ipa-xcode27-${{ github.sha }}
+  python-probe:
+    # Dedicated test builds only. This is not invoked by releases or normal IPA requests.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.version == 'python-probe' }}
+    runs-on: xcode-27
+    timeout-minutes: 210
+    strategy:
+      fail-fast: false
+      matrix:
+        destination: [simulator, device]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore launcher cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            native/launcher/target
+          key: launcher-${{ hashFiles('native/launcher/src/**', 'native/launcher/include/**', 'native/launcher/Cargo.*', 'native/launcher/fetch-idevice.sh', 'native/patches/**', 'bin/setup', 'desktop/core/src/**', 'desktop/core/Cargo.*') }}
+          restore-keys: launcher-
+      - name: Restore simulator Codex Voice cache
+        if: matrix.destination == 'simulator'
+        uses: actions/cache/restore@v4
+        with:
+          path: build/codex-voice/aarch64-apple-ios-sim/target/aarch64-apple-ios-sim/release
+          key: codex-voice-sim-v1-${{ hashFiles('native/codex-voice/build.sh', 'native/codex-voice/Cargo.toml', 'native/codex-voice/src/**', 'native/codex-voice/poki_codex_voice.h') }}
+          restore-keys: codex-voice-sim-v1-
+      - name: Restore device Codex Voice cache
+        if: matrix.destination == 'device'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libpoki_codex_voice.a
+            build/codex-voice/aarch64-apple-ios/target/aarch64-apple-ios/release/libpoki_codex_voice.a.sha256
+          key: codex-voice-v1-${{ hashFiles('native/codex-voice/build.sh', 'native/codex-voice/Cargo.toml', 'native/codex-voice/src/**', 'native/codex-voice/poki_codex_voice.h') }}
+      - name: Build and run isolated CPython probe
+        env:
+          PROBE_DESTINATION: ${{ matrix.destination }}
+          PROBE_BUILD: ${{ inputs.build }}
+        run: native/ios-app/scripts/python-probe-ci.sh
+      - name: Upload test evidence and unsigned IPA
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: python-probe-${{ matrix.destination }}
+          path: |
+            out/python-probe/
+            build/python-probe-simulator.log
+            build/python-probe-device.log
+          if-no-files-found: warn

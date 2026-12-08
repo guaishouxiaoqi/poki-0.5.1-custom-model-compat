@@ -1,5 +1,6 @@
 import PokiCore
 import SwiftUI
+import UIKit
 
 @main
 struct PokiApp: App {
@@ -95,6 +96,14 @@ struct PokiApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { updateDuoSplitView() }
                 }
+                #if POKI_PYTHON_PROBE
+                // Only CI's explicit launch argument covers the normal app with the probe.
+                .overlay {
+                    if CommandLine.arguments.contains("-pokiPythonProbe") {
+                        PythonProbeView().background(Color(.systemBackground))
+                    }
+                }
+                #endif
         }
     }
 

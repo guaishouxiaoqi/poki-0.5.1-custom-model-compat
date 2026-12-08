@@ -200,6 +200,13 @@ struct TestingOptionsView: View {
             Section {
                 NavigationLink("Live Activity Preview") { ActivityPreview() }
             }
+            #if POKI_PYTHON_PROBE
+            Section {
+                NavigationLink("Embedded Python Probe") { PythonProbeView() }
+            } footer: {
+                Text("Runs the fixed bundled CPython validation in this Poki test build.")
+            }
+            #endif
             // Whether a connection opened with no cellular stays open on cellular (issue 484).
             CellularTrickSection()
         }
