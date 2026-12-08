@@ -121,6 +121,9 @@ struct AgentsView: View {
                             Text("\(RoutineStore.shared.usableSkills.count) skills")
                         } label: { Label("Memory", systemImage: "brain") }
                     }
+                    NavigationLink(value: SettingsRoute.skillFiles) {
+                        Label("Skill Files", systemImage: "doc.text")
+                    }
                 } header: {
                     Group {
                         Text("Poki Agent")

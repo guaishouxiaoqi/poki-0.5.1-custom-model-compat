@@ -344,6 +344,7 @@ final class PiLoop {
              timing: ChatStepTiming? = nil, onText: @escaping @MainActor (String) -> Void) async -> Outcome {
         gate.reset()
         stall.reset()
+        agent.messages = Self.withoutPriorSkillLoads(agent.messages)
         toolPolicy.set(includeMemoryAttribution: includeMemoryAttribution,
                        includeCountedScroll: includeCountedScroll,
                        includeCountedScrollReply: includeCountedScrollReply,
@@ -414,6 +415,16 @@ final class PiLoop {
             return .failed(Self.words(message, provider: provider))
         }
         return .done
+    }
+
+    /// Previously loaded skill bodies are scoped to one task; the tool call stays paired with a safe placeholder.
+    nonisolated static func withoutPriorSkillLoads(_ messages: [AgentMessage]) -> [AgentMessage] {
+        messages.map { message in
+            guard case .toolResult(var result) = message, result.toolName == "skill_load" else { return message }
+            result.content = [.text(TextContent(text: "[skill_load result omitted at the task boundary; load again only if relevant]"))]
+            result.details = nil
+            return .toolResult(result)
+        }
     }
 
     /// Ends the task after the step under way: nothing more is sent to the phone or the model.

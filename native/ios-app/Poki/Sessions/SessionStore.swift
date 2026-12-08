@@ -110,9 +110,11 @@ struct SavedSession: Codable, Identifiable, Equatable {
         let resultParts = calls.suffix(12).map { call in
             // Raw Screen History never re-enters a prompt, and the summaries from personal_context
             // return only while the owner still lets Poki ask.
-            let withheld = call.name == "screen_history" || (call.name == SensesContext.name && !SensesContext.offeredNow)
+            let skillBody = call.name == "skill_load"
+            let withheld = call.name == "screen_history" || (call.name == SensesContext.name && !SensesContext.offeredNow) || skillBody
             if withheld {
-                return "\(call.name) \(String(call.arguments.prefix(1000)))\nResult (\(call.ok ? "ok" : "error")): [Screen History result withheld]"
+                let placeholder = skillBody ? "[Skill Markdown omitted; load again only if relevant to the current task]" : "[Screen History result withheld]"
+                return "\(call.name) \(String(call.arguments.prefix(1000)))\nResult (\(call.ok ? "ok" : "error")): \(placeholder)"
             }
             // Persisted imports may predate ChatModel's 2,000-character per-call cap.
             let answer = call.answer.count > 1600
