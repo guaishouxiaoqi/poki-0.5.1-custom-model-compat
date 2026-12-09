@@ -10,9 +10,80 @@ let runtimePromise = null;
 let outputText = "";
 let isRunning = false;
 const isCI = new URLSearchParams(window.location.search).get("ci") === "1";
+const RUNTIME_LOAD_TIMEOUT_MS = 90_000;
+const RUNTIME_PROGRESS_INTERVAL_MS = 5_000;
+let runtimeStage = "等待启动";
+let runtimeFetchObserverInstalled = false;
 
 function showStatus(message) {
   status.textContent = message;
+}
+
+function setRuntimeStage(message) {
+  runtimeStage = message;
+  showStatus(message);
+}
+
+function runtimeResourceName(input) {
+  try {
+    const url = input instanceof Request ? input.url : String(input);
+    return new URL(url, window.location.href).pathname.split("/").pop() || "(index)";
+  } catch {
+    return String(input);
+  }
+}
+
+function installRuntimeFetchDiagnostics(indexURL) {
+  if (runtimeFetchObserverInstalled || typeof window.fetch !== "function") return;
+  runtimeFetchObserverInstalled = true;
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const requestURL = input instanceof Request ? input.url : String(input);
+    if (!requestURL.startsWith(indexURL)) return originalFetch(input, init);
+
+    const name = runtimeResourceName(requestURL);
+    const startedAt = Date.now();
+    setRuntimeStage(`正在读取本地运行时资源：${name}`);
+    appendOutput(`[Pyodide] 请求 ${name}\n`);
+    return Promise.resolve()
+      .then(() => originalFetch(input, init))
+      .then((response) => {
+        const contentType = response.headers?.get("content-type") || "未知 MIME";
+        appendOutput(`[Pyodide] ${name}: HTTP ${response.status}, ${contentType}, ${Date.now() - startedAt} ms\n`);
+        setRuntimeStage(response.ok
+          ? `已读取 ${name}，继续初始化…`
+          : `本地资源 ${name} 返回 HTTP ${response.status}`);
+        return response;
+      })
+      .catch((error) => {
+        appendOutput(`[Pyodide] ${name} 请求失败：${error?.message || error}\n`);
+        throw error;
+      });
+  };
+}
+
+async function waitForRuntime(promise) {
+  const startedAt = Date.now();
+  let timeoutID;
+  const timeout = new Promise((_, reject) => {
+    timeoutID = setTimeout(() => {
+      reject(new Error(
+        `等待 Python 运行时超过 ${RUNTIME_LOAD_TIMEOUT_MS / 1000} 秒；最后阶段：${runtimeStage}。` +
+        "本次运行已停止等待，请关闭并重新打开 POC；资源请求记录见下方输出。",
+      ));
+    }, RUNTIME_LOAD_TIMEOUT_MS);
+  });
+  const progressID = setInterval(() => {
+    const elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
+    showStatus(`${runtimeStage}（已等待 ${elapsedSeconds} 秒）`);
+  }, RUNTIME_PROGRESS_INTERVAL_MS);
+
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timeoutID);
+    clearInterval(progressID);
+  }
 }
 
 function appendOutput(text) {
@@ -77,17 +148,20 @@ async function ensureRuntime() {
   if (runtimePromise) return runtimePromise;
 
   runtimePromise = (async () => {
-    showStatus("正在载入本地 Python 运行时…");
+    setRuntimeStage("正在检查本地 Pyodide loader…");
     if (typeof window.loadPyodide !== "function") {
       throw new Error("Pyodide loader 未能从本地资源加载");
     }
     const indexURL = new URL("./runtime/", window.location.href).href;
+    installRuntimeFetchDiagnostics(indexURL);
+    setRuntimeStage("正在加载 Pyodide WASM 和 Python 标准库…");
     const runtime = await window.loadPyodide({ indexURL });
+    setRuntimeStage("运行时已启动，正在注册本机宿主接口…");
     runtime.setStdout({ batched: appendPythonLine });
     runtime.setStderr({ batched: appendPythonLine });
     installPythonHostModule(runtime);
     pyodide = runtime;
-    showStatus(`Python ${await runtime.runPythonAsync("import sys; sys.version.split()[0]")} 已就绪`);
+    setRuntimeStage(`Python ${await runtime.runPythonAsync("import sys; sys.version.split()[0]")} 已就绪`);
     return runtime;
   })();
 
@@ -130,7 +204,7 @@ async function runScript({ ci = false } = {}) {
 
   try {
     await saveCurrentScript();
-    const runtime = await ensureRuntime();
+    const runtime = await waitForRuntime(ensureRuntime());
     runtimeVersion = await runtime.runPythonAsync("import sys; sys.version.split()[0]");
     showStatus("正在执行用户脚本…");
     await runtime.runPythonAsync(editor.value);
