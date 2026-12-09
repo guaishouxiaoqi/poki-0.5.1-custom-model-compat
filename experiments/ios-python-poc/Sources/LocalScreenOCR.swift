@@ -25,12 +25,7 @@ enum LocalScreenOCR {
                 return OCRLine(
                     text: candidate.string,
                     confidence: Double(candidate.confidence),
-                    position: OCRScreenPosition(
-                        x: Double(bounds.minX),
-                        y: Double(1 - bounds.maxY),
-                        width: Double(bounds.width),
-                        height: Double(bounds.height)
-                    )
+                    position: OCRScreenPosition(visionBoundingBox: bounds)
                 )
             }
             .prefix(256)
@@ -53,7 +48,7 @@ enum LocalScreenOCR {
                 .foregroundColor: UIColor.black
             ]
             ("LOCAL OCR OK" as NSString).draw(
-                at: CGPoint(x: 44, y: 78),
+                at: CGPoint(x: 44, y: 28),
                 withAttributes: attributes
             )
         }
@@ -83,6 +78,14 @@ struct OCRScreenPosition {
     let y: Double
     let width: Double
     let height: Double
+
+    /// Vision rectangles use a lower-left origin; the Python screen API uses the full frame's top-left.
+    init(visionBoundingBox bounds: CGRect) {
+        x = Double(bounds.minX)
+        y = Double(1 - bounds.maxY)
+        width = Double(bounds.width)
+        height = Double(bounds.height)
+    }
 
     var bridgeValue: [String: Double] {
         ["x": x, "y": y, "width": width, "height": height]

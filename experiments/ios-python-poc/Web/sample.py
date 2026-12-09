@@ -14,7 +14,7 @@ async def main():
     try:
         lines = await screen.recognize_text()
         if lines:
-            print("On-device OCR rows (position is normalized from the frame's top-left):")
+            print("On-device OCR rows (full-frame normalized bounds; origin top-left, y increases downward):")
             for line in lines:
                 position = line["position"]
                 print(

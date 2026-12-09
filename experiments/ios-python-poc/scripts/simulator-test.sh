@@ -54,6 +54,7 @@ assert receipt.get("hostChecks") == {
     "screen_ocr_no_frame": True,
     "vision_ocr_structure": True,
     "vision_ocr_fixture": True,
+    "vision_ocr_position": True,
     "vision_ocr_structured_fixture": True,
 }, receipt
 assert "Host echo: POKI_ECHO_OK" in receipt.get("output", ""), receipt
@@ -61,5 +62,6 @@ assert "Screen capture unavailable: No user-authorized screen frame is available
 assert "Screen OCR unavailable: No user-authorized screen frame is available." in receipt.get("output", ""), receipt
 assert "Vision OCR in-memory fixture structured fields valid: True" in receipt.get("output", ""), receipt
 assert "Vision OCR in-memory fixture recognized expected phrase: True" in receipt.get("output", ""), receipt
-print("PASS: Pyodide checks passed; unauthorized frames are rejected, and local Vision returned valid structured OCR rows for the ephemeral in-memory fixture")
+assert "Vision OCR in-memory fixture position matches known top-left placement: True" in receipt.get("output", ""), receipt
+print("PASS: Pyodide checks passed; unauthorized frames are rejected, and local Vision returned structured OCR rows with the expected top-left position for the ephemeral in-memory fixture")
 PY

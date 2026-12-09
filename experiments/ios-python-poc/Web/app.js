@@ -290,6 +290,7 @@ async function runScript({ ci = false } = {}) {
       && hostChecks.screen_capture === true
       && hostChecks.screen_ocr_no_frame === true
       && hostChecks.vision_ocr_fixture === true
+      && hostChecks.vision_ocr_position === true
       && outputText.includes("Host echo: POKI_ECHO_OK");
     await reportCI({
       ok: succeeded && runtimeVersion.startsWith("3.13.") && hostRoundTrip,

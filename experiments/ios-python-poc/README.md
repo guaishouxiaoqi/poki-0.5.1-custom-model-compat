@@ -19,7 +19,7 @@
 
   没有可用的用户授权帧时会抛出 `RuntimeError`。另有 `await screen.recognize_text()`：iOS Vision 在本机读取同一张内存帧，返回结构化行列表，不把图片字节传给该 API。每行包含文字、0–1 置信度及相对画面左上角的归一化位置：
 
-  ```python
+  ```json
   {
       "text": "示例文字",
       "confidence": 0.97,
@@ -27,7 +27,7 @@
   }
   ```
 
-  `position` 的四个值都在 0–1 范围内，表示识别框相对当前画面宽高的比例；`x`、`y` 从左上角开始，`width`、`height` 是框的尺寸比例。没有授权帧时同样拒绝。
+  `position` 的四个值都在 0–1 范围内，表示识别框相对完整捕获画面宽高的比例；`x`、`y` 从整帧左上角开始，`y` 向下增加，`width`、`height` 是框的尺寸比例。它包含状态栏和系统区域，不是只相对应用内容区计算。Vision 原始归一化矩形以左下角为原点，因此原生层把 `y` 转为 `1 - maxY`；没有授权帧时同样拒绝。
 - 原生 **开始屏幕共享** 按钮会打开 Apple 的系统全屏共享选择器。只有用户确认共享后才启动 ScreenCaptureKit。用户切换到其他 app 时，本 POC 在后台每秒最多接收一帧；返回后 Python 可读取或按需识别最近一帧。停止共享会清空内存中的帧。
 - 单帧 JPEG 最大 8 MiB；画面只保存在进程内存，不写入文件、数据库或脚本设置。OCR 使用本机 Vision（简体中文和英文），只返回文字、置信度和位置，不采集音频、不联网发送画面，也不保存截图。
 
@@ -81,9 +81,9 @@ brew install xcodegen
 
 `build.sh device` 生成标准未签名的 `out/PokiPythonPOC-unsigned.ipa` 和 SHA-256；用户自行签名安装，不生成 SideStore 包。
 
-`simulator-test.sh` 自动运行 Pyodide 示例，检查 Python 与 host 往返、无授权帧时 `screen.capture()` 和 `screen.recognize_text()` 均安全拒绝，以及本机 Vision 对运行时内存合成图返回有效的文字、置信度和位置字段。当前 Xcode iOS Simulator SDK 不提供 `ScreenCaptureKit` 模块；模拟器不能验证真实系统授权、跨 app 画面交付、后台采集或真实屏幕 OCR。
+`simulator-test.sh` 自动运行 Pyodide 示例，检查 Python 与 host 往返、无授权帧时 `screen.capture()` 和 `screen.recognize_text()` 均安全拒绝，以及本机 Vision 对运行时内存合成图返回有效的文字、置信度和位置字段。合成文字绘制在已知的画面左上区域；CI 会断言识别框仍位于该区域，因此上下翻转或坐标原点变更会失败。当前 Xcode iOS Simulator SDK 不提供 `ScreenCaptureKit` 模块；模拟器不能验证真实系统授权、跨 app 画面交付、后台采集或真实屏幕 OCR。
 
-实体 iPhone 的 OCR 验证需在 iOS 27+ 上自行签名安装：手动开始并批准系统全屏共享、切换到只显示测试短句且无敏感信息的屏幕、停留数秒，返回 POC 运行 `screen.recognize_text()` 并核对文字、置信度与位置框；再点 **停止并清除**，确认 API 不再返回旧内容。模拟器的合成样图测试不代表已在实体设备 OCR 真实捕获画面。用户此前确认的 `screen.capture()` 实体测试仍不等于本次 OCR 已经在 iPhone 验证；当前 Linux 沙盒不能运行 Xcode、模拟器或控制实体 iPhone。
+实体 iPhone 的 OCR 验证需在 iOS 27+ 上自行签名安装：手动开始并批准系统全屏共享、切换到只显示测试短句且无敏感信息的屏幕、停留数秒，返回 POC 运行 `screen.recognize_text()` 并核对文字、置信度与位置框。位置的 `y` 是整张捕获画面的顶边到识别框顶边的比例，整帧含状态栏和系统区域；请对照原始画面测量框的上边缘，而不是只看它在可用内容区中的位置。再点 **停止并清除**，确认 API 不再返回旧内容。模拟器的合成样图测试不代表已在实体设备 OCR 真实捕获画面；当前 Linux 沙盒不能运行 Xcode、模拟器或控制实体 iPhone。
 
 ## 参考
 
