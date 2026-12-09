@@ -1,3 +1,4 @@
+#if !targetEnvironment(simulator)
 import Combine
 import CoreImage
 import CoreMedia
@@ -234,3 +235,4 @@ private final class ScreenSampleOutput: NSObject, SCStreamOutput {
         onFrame(outputData as Data, CVPixelBufferGetWidth(pixelBuffer), CVPixelBufferGetHeight(pixelBuffer))
     }
 }
+#endif

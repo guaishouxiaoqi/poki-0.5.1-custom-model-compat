@@ -66,7 +66,7 @@ brew install xcodegen
 
 `build.sh device` 生成标准未签名的 `out/PokiPythonPOC-unsigned.ipa` 和 SHA-256；用户自行签名安装，不生成 SideStore 包。
 
-`simulator-test.sh` 自动运行 Pyodide 示例，检查 Python 版本、原有 host 往返，以及在没有用户授权帧时 `screen.capture()` 会安全拒绝。模拟器测试不启动共享选择器，也不能证明苹果系统授权、跨 app 画面交付或后台行为。
+`simulator-test.sh` 自动运行 Pyodide 示例，检查 Python 版本、原有 host 往返，以及在没有用户授权帧时 `screen.capture()` 会安全拒绝。当前 Xcode iOS Simulator SDK 不提供 `ScreenCaptureKit` 模块，因此 simulator 构建会省略原生共享控件；这项测试不启动共享选择器，也不能证明苹果系统授权、跨 app 画面交付或后台行为。
 
 实体 iPhone 验证需在 iOS 27+ 上自行签名安装：手动开始并批准系统全屏共享、切换到无敏感内容的测试 app、停留数秒、返回 POC 运行示例并确认有 JPEG bytes 和正确尺寸，然后停止共享并确认帧已清除。未完成这项手动测试前，不应声称已在实体设备验证捕获链路。当前 Linux 沙盒不能运行 Xcode、模拟器或控制实体 iPhone。
 

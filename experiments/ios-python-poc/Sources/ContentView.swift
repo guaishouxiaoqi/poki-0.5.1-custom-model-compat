@@ -19,6 +19,14 @@ struct ContentView: View {
             .padding(.vertical, 10)
             .background(.bar)
 
+#if targetEnvironment(simulator)
+            Text("模拟器 SDK 不提供 ScreenCaptureKit；这里只验证无用户授权画面时 screen.capture() 会拒绝。授权采集需在 iOS 27+ iPhone 上测试。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+#else
             if #available(iOS 27.0, *) {
                 ScreenCaptureControls(frameStore: capturedFrameStore)
             } else {
@@ -29,6 +37,7 @@ struct ContentView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
             }
+#endif
 
             POCWebView(isCI: isCI, capturedFrameStore: capturedFrameStore)
                 .ignoresSafeArea(.container, edges: .bottom)
@@ -37,6 +46,7 @@ struct ContentView: View {
     }
 }
 
+#if !targetEnvironment(simulator)
 @available(iOS 27.0, *)
 private struct ScreenCaptureControls: View {
     @Environment(\.scenePhase) private var scenePhase
@@ -91,6 +101,7 @@ private struct ScreenCaptureControls: View {
         .onChange(of: scenePhase) { _, phase in manager.updateScenePhase(phase) }
     }
 }
+#endif
 
 private struct POCWebView: UIViewRepresentable {
     let isCI: Bool
