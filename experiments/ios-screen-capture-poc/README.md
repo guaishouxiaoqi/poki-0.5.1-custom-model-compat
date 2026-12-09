@@ -36,6 +36,7 @@ A successful Xcode device build and unsigned IPA package prove that the project 
 
 ## Platform notes and sources
 
+- Apple's [ScreenCaptureKit framework documentation](https://developer.apple.com/documentation/screencapturekit) says to add `NSScreenCaptureUsageDescription` to the app's Info settings before requesting screen-recording access.
 - Apple's [iOS ScreenCaptureKit sample](https://developer.apple.com/documentation/screencapturekit/capturing-screen-content-on-ios) requires iOS 27 or later, presents the system content-sharing picker, starts an `SCStream` from the selected filter, and uses the `screen-capture` background mode so full-display capture can continue while the app is not frontmost.
 - Apple's [`SCContentSharingPicker`](https://developer.apple.com/documentation/screencapturekit/sccontentsharingpicker) is the system picker for managing capture streams; the POC asks for `.display` selection and hides camera and microphone controls.
 - Apple's [`SCStreamOutput`](https://developer.apple.com/documentation/screencapturekit/scstreamoutput) documentation says the stream delivers frame data through `stream(_:didOutputSampleBuffer:of:)` after capture starts.

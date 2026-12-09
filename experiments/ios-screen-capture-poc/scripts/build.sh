@@ -35,7 +35,8 @@ python3 - "$APP/Info.plist" <<'PY'
 import plistlib, sys
 with open(sys.argv[1], 'rb') as f:
     info = plistlib.load(f)
-assert info.get('NSScreenCaptureUsageDescription'), 'Missing screen-capture purpose string'
+if not info.get('NSScreenCaptureUsageDescription'):
+    raise SystemExit('Missing screen-capture purpose string; built Info.plist keys: ' + ', '.join(sorted(info)))
 assert 'screen-capture' in info.get('UIBackgroundModes', []), 'Missing screen-capture background mode'
 assert info.get('MinimumOSVersion', '').startswith('27'), f"Unexpected minimum OS: {info.get('MinimumOSVersion')}"
 print('PASS: screen-capture usage description, background mode, and iOS 27 minimum are present')
