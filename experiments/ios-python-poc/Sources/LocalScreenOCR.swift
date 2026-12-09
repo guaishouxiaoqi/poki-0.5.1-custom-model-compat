@@ -5,7 +5,7 @@ import UIKit
 import Vision
 
 enum LocalScreenOCR {
-    static func recognize(jpegData: Data) throws -> [String] {
+    static func recognize(jpegData: Data) throws -> [OCRLine] {
         guard let source = CGImageSourceCreateWithData(jpegData as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             throw OCRFailure.invalidImage
@@ -19,9 +19,22 @@ enum LocalScreenOCR {
         let handler = VNImageRequestHandler(cgImage: image, orientation: .up)
         try handler.perform([request])
         return (request.results ?? [])
-            .compactMap { $0.topCandidates(1).first?.string }
+            .compactMap { observation -> OCRLine? in
+                guard let candidate = observation.topCandidates(1).first else { return nil }
+                let bounds = observation.boundingBox
+                return OCRLine(
+                    text: candidate.string,
+                    confidence: Double(candidate.confidence),
+                    position: OCRScreenPosition(
+                        x: Double(bounds.minX),
+                        y: Double(1 - bounds.maxY),
+                        width: Double(bounds.width),
+                        height: Double(bounds.height)
+                    )
+                )
+            }
             .prefix(256)
-            .map { String($0) }
+            .map { $0 }
     }
 
     /// An ephemeral high-contrast fixture used only by the simulator CI test.
@@ -48,6 +61,31 @@ enum LocalScreenOCR {
             throw OCRFailure.fixtureEncodingFailed
         }
         return jpegData
+    }
+}
+
+struct OCRLine {
+    let text: String
+    let confidence: Double
+    let position: OCRScreenPosition
+
+    var bridgeValue: [String: Any] {
+        [
+            "text": text,
+            "confidence": confidence,
+            "position": position.bridgeValue
+        ]
+    }
+}
+
+struct OCRScreenPosition {
+    let x: Double
+    let y: Double
+    let width: Double
+    let height: Double
+
+    var bridgeValue: [String: Double] {
+        ["x": x, "y": y, "width": width, "height": height]
     }
 }
 

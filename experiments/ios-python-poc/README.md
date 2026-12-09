@@ -17,9 +17,19 @@
   }
   ```
 
-  没有可用的用户授权帧时会抛出 `RuntimeError`。另有 `await screen.recognize_text()`：iOS Vision 在本机读取同一张内存帧，返回识别到的文字行，不把图片字节传给该 API。没有授权帧时同样拒绝。
+  没有可用的用户授权帧时会抛出 `RuntimeError`。另有 `await screen.recognize_text()`：iOS Vision 在本机读取同一张内存帧，返回结构化行列表，不把图片字节传给该 API。每行包含文字、0–1 置信度及相对画面左上角的归一化位置：
+
+  ```python
+  {
+      "text": "示例文字",
+      "confidence": 0.97,
+      "position": {"x": 0.08, "y": 0.16, "width": 0.34, "height": 0.04},
+  }
+  ```
+
+  `position` 的四个值都在 0–1 范围内，表示识别框相对当前画面宽高的比例；`x`、`y` 从左上角开始，`width`、`height` 是框的尺寸比例。没有授权帧时同样拒绝。
 - 原生 **开始屏幕共享** 按钮会打开 Apple 的系统全屏共享选择器。只有用户确认共享后才启动 ScreenCaptureKit。用户切换到其他 app 时，本 POC 在后台每秒最多接收一帧；返回后 Python 可读取或按需识别最近一帧。停止共享会清空内存中的帧。
-- 单帧 JPEG 最大 8 MiB；画面只保存在进程内存，不写入文件、数据库或脚本设置。OCR 使用本机 Vision（简体中文和英文），只返回文字，不采集音频、不联网发送画面，也不保存截图。
+- 单帧 JPEG 最大 8 MiB；画面只保存在进程内存，不写入文件、数据库或脚本设置。OCR 使用本机 Vision（简体中文和英文），只返回文字、置信度和位置，不采集音频、不联网发送画面，也不保存截图。
 
 屏幕共享需要 iOS 27 或更新版本；Pyodide 本身仍以 iOS 17 为最低部署目标，较早系统上的脚本可运行，但屏幕共享控件会提示不可用。使用本 POC 时不要运行来源不明的 Python 脚本。
 
@@ -31,7 +41,11 @@ import screen
 try:
     lines = await screen.recognize_text()
     for line in lines:
-        print(line)
+        position = line["position"]
+        print(
+            line["text"], line["confidence"],
+            position["x"], position["y"], position["width"], position["height"]
+        )
     # OCR 只处理最近的用户授权帧；图片不会由该方法返回给 Python。
 except RuntimeError as exc:
     print(f"屏幕帧暂不可用：{exc}")
@@ -49,7 +63,7 @@ host 返回的是“Poki Python POC”自身的信息，不是真实 Poki 主 ap
 
 - 系统选择器需要用户亲自开始并确认共享整个屏幕；屏幕流不含音频。只有 POC app 在后台时才接受样本，频率上限为每秒一帧。
 - 只保留最近一帧 JPEG 于内存，单帧上限 8 MiB；停止/取消共享会清除该帧。没有录制文件、持久截图、上传或捕获画面的日志。
-- `screen.capture()` 会通过 Swift→WebKit 消息桥接把 JPEG `bytes` 交给 Pyodide；新增的 `screen.recognize_text()` 则在设备上用 Vision 处理 JPEG，只把识别文字交给 Python。图像和 OCR 结果都没有写入文件；页面内容策略只允许本地 POC origin，不上传画面。
+- `screen.capture()` 会通过 Swift→WebKit 消息桥接把 JPEG `bytes` 交给 Pyodide；新增的 `screen.recognize_text()` 则在设备上用 Vision 处理 JPEG，只把每行的文字、置信度和归一化位置交给 Python。图像和 OCR 结果都没有写入文件；页面内容策略只允许本地 POC origin，不上传画面。
 - Pyodide 使用 WebAssembly；这里只打包核心运行时和 Python 标准库，未打包 SciPy/NumPy 等额外 wheel，也未提供 pip 下载流程。
 - 这不是面向不可信代码的安全沙箱：Python 可通过 Pyodide 的 JS interop 访问 WebView JavaScript 可见面。不要执行来源不明的脚本，也不要承载密钥或敏感数据。
 - Python 在 WebView 主线程运行；长时间计算可能让界面卡住。此版本没有强制中断或资源配额，不适合后台执行。
@@ -67,9 +81,9 @@ brew install xcodegen
 
 `build.sh device` 生成标准未签名的 `out/PokiPythonPOC-unsigned.ipa` 和 SHA-256；用户自行签名安装，不生成 SideStore 包。
 
-`simulator-test.sh` 自动运行 Pyodide 示例，检查 Python 与 host 往返、无授权帧时 `screen.capture()` 和 `screen.recognize_text()` 均安全拒绝，以及本机 Vision 能识别一张运行时生成、仅存在内存中的合成测试图。当前 Xcode iOS Simulator SDK 不提供 `ScreenCaptureKit` 模块；模拟器不能验证真实系统授权、跨 app 画面交付、后台采集或真实屏幕 OCR。
+`simulator-test.sh` 自动运行 Pyodide 示例，检查 Python 与 host 往返、无授权帧时 `screen.capture()` 和 `screen.recognize_text()` 均安全拒绝，以及本机 Vision 对运行时内存合成图返回有效的文字、置信度和位置字段。当前 Xcode iOS Simulator SDK 不提供 `ScreenCaptureKit` 模块；模拟器不能验证真实系统授权、跨 app 画面交付、后台采集或真实屏幕 OCR。
 
-实体 iPhone 的 OCR 验证需在 iOS 27+ 上自行签名安装：手动开始并批准系统全屏共享、切换到只显示测试短句且无敏感信息的屏幕、停留数秒，返回 POC 运行 `screen.recognize_text()` 并核对返回文字；再点 **停止并清除**，确认 API 不再返回旧内容。模拟器的合成样图测试不代表已在实体设备 OCR 真实捕获画面。用户此前确认的 `screen.capture()` 实体测试仍不等于本次 OCR 已经在 iPhone 验证；当前 Linux 沙盒不能运行 Xcode、模拟器或控制实体 iPhone。
+实体 iPhone 的 OCR 验证需在 iOS 27+ 上自行签名安装：手动开始并批准系统全屏共享、切换到只显示测试短句且无敏感信息的屏幕、停留数秒，返回 POC 运行 `screen.recognize_text()` 并核对文字、置信度与位置框；再点 **停止并清除**，确认 API 不再返回旧内容。模拟器的合成样图测试不代表已在实体设备 OCR 真实捕获画面。用户此前确认的 `screen.capture()` 实体测试仍不等于本次 OCR 已经在 iPhone 验证；当前 Linux 沙盒不能运行 Xcode、模拟器或控制实体 iPhone。
 
 ## 参考
 

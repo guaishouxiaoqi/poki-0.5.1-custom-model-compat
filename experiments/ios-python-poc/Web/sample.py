@@ -14,9 +14,14 @@ async def main():
     try:
         lines = await screen.recognize_text()
         if lines:
-            print("On-device OCR text (latest authorized frame):")
+            print("On-device OCR rows (position is normalized from the frame's top-left):")
             for line in lines:
-                print(line)
+                position = line["position"]
+                print(
+                    f"{line['text']} | confidence={line['confidence']:.3f} | "
+                    f"x={position['x']:.3f}, y={position['y']:.3f}, "
+                    f"width={position['width']:.3f}, height={position['height']:.3f}"
+                )
         else:
             print("On-device OCR: no text was recognized in the latest authorized frame.")
     except RuntimeError as error:

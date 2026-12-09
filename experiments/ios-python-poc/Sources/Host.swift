@@ -132,7 +132,7 @@ final class PokiHost: NSObject, WKScriptMessageHandlerWithReply {
             let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
             replyHandler([
                 "host": "Poki Python POC",
-                "apiVersion": 2,
+                "apiVersion": 3,
                 "mode": "isolated-poc",
                 "appVersion": version,
                 "iosVersion": UIDevice.current.systemVersion
@@ -166,7 +166,7 @@ final class PokiHost: NSObject, WKScriptMessageHandlerWithReply {
                 do {
                     let lines = try LocalScreenOCR.recognize(jpegData: frame.jpegData)
                     DispatchQueue.main.async {
-                        replyHandler(["available": true, "lines": lines], nil)
+                        replyHandler(["available": true, "lines": lines.map(\.bridgeValue)], nil)
                     }
                 } catch {
                     DispatchQueue.main.async {
@@ -191,7 +191,7 @@ final class PokiHost: NSObject, WKScriptMessageHandlerWithReply {
                 do {
                     let lines = try LocalScreenOCR.recognize(jpegData: fixture)
                     DispatchQueue.main.async {
-                        replyHandler(["lines": lines], nil)
+                        replyHandler(["lines": lines.map(\.bridgeValue)], nil)
                     }
                 } catch {
                     DispatchQueue.main.async {

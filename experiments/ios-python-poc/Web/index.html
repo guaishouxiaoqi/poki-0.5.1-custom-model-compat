@@ -14,7 +14,7 @@
   <main>
     <section class="intro">
       <h1>独立 Python 脚本 POC</h1>
-      <p>脚本在本机 Pyodide/WebAssembly 中运行。<code>screen.recognize_text()</code> 仅对你已在系统窗口授权的最近一帧执行本机 OCR，只返回文字；<code>screen.capture()</code> 仍可按需读取该内存帧。没有触摸控制、自动化或 Poki 生产能力。</p>
+      <p>脚本在本机 Pyodide/WebAssembly 中运行。<code>screen.recognize_text()</code> 仅对你已在系统窗口授权的最近一帧执行本机 OCR，每行返回文字、置信度和归一化屏幕位置；<code>screen.capture()</code> 仍可按需读取该内存帧。没有触摸控制、自动化或 Poki 生产能力。</p>
     </section>
 
     <div class="toolbar">
@@ -31,7 +31,7 @@
       <button id="clear" class="subtle" type="button">清空</button>
     </div>
     <pre id="output" aria-live="polite">等待运行。</pre>
-    <p class="footnote">POC 提示：只有确认系统屏幕共享后才采集；画面留在设备内存。本机 Vision OCR 按需识别并只返回文字，不录音、不上传画面或持久保存截图；停止共享会清除帧。没有点击、系统自动化或真实 Poki API。</p>
+    <p class="footnote">POC 提示：只有确认系统屏幕共享后才采集；画面留在设备内存。本机 Vision OCR 按需识别并返回文字、置信度及相对画面左上角的归一化位置，不录音、不上传画面或持久保存截图；停止共享会清除帧。没有点击、系统自动化或真实 Poki API。</p>
   </main>
 </body>
 </html>
