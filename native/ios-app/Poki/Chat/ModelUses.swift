@@ -325,7 +325,7 @@ enum ModelPicks {
                 case .chat: items = split(ModelCatalog.available(.custom), custom) { .account(.custom, $0) }
                 case .voice:
                     // Only a service whose list has Realtime models, or that already runs live voice.
-                    let listed = !(UserDefaults.standard.stringArray(forKey: "models.listed.voice.custom.\(id.uuidString)") ?? []).isEmpty
+                    let listed = ModelCatalog.customVoiceModelsReturned(id)
                     items = listed || VoiceDirect.isOn(.custom(id))
                         ? ModelCatalog.voiceOffered(for: .custom(id)).map { .init(name: $0.name, pick: .voice(.custom(id), $0.id)) } : []
                 case .decision: items = split(DecisionOffers.available(.custom), custom) { .account(.custom, $0) }
@@ -594,7 +594,12 @@ struct ModelTickList: View {
     private var footer: String {
         switch use {
         case .chat: AppLocalization.text(LocalizedStringResource("Ticked models are offered under Chat on the Models page and on Poki’s card. Fast models without long thinking answer quickest on the phone."))
-        case .voice: AppLocalization.text(LocalizedStringResource("Ticked models are offered under Voice on the Models page. Live voice needs the Realtime API."))
+        case .voice:
+            if case .custom(let id) = provider, !ModelCatalog.customVoiceModelsReturned(id) {
+                AppLocalization.text(LocalizedStringResource("Poki hasn’t received a Realtime model from this service’s model list. GPT Realtime 2.1 is only a candidate, not a confirmed model. Test Realtime Voice in the provider’s settings."))
+            } else {
+                AppLocalization.text(LocalizedStringResource("Ticked models are offered under Voice on the Models page. Live voice needs the Realtime API."))
+            }
         case .decision: AppLocalization.text(LocalizedStringResource("Ticked models are offered under Decisions on the Models page. A small, fast model works best."))
         case .senses: AppLocalization.text(LocalizedStringResource("Ticked models are offered under Senses on the Models page. Senses only runs on this iPhone."))
         }

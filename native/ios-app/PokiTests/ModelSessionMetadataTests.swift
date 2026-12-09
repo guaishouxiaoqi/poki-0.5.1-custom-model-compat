@@ -120,14 +120,6 @@ final class ModelSessionMetadataTests: XCTestCase {
         XCTAssertEqual(requests.last?.headers["x-opencode-client"], "Poki")
     }
 
-    func testRequestIdentityUsesTheRealPokiProductName() {
-        let identity = PiLoop.clientIdentity(version: "0.4.0")
-        XCTAssertEqual(formatUserAgent(identity: identity), "Poki/0.4.0")
-        XCTAssertEqual(identity.attribution,
-                       .value(ClientAttribution(name: "Poki", url: "https://github.com/JosssphZhou/poki")))
-        XCTAssertEqual(formatUserAgent(identity: PiLoop.clientIdentity(version: " ")), "Poki/dev")
-    }
-
     /// A strict OpenAI-compatible Responses gateway rejects unknown JSON fields.
     /// The SDK's sessionId normally injects prompt_cache_key into its payload.
     /// The actual PiLoop request must still succeed, just as Test Connection did.

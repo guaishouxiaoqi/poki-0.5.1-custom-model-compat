@@ -25,6 +25,8 @@ protocol ModelClient: AnyObject {
     func say(_ text: String)
     func next(instructions: String, tools: [ToolSpec]) async throws -> ModelTurn
     func answer(_ call: ToolCall, _ result: PokiCore.ToolAnswer)
+    /// Redact task-scoped Markdown results before a new, unrelated request reuses this client.
+    func clearPreviousSkillResults()
     /// A request failed before the model saw the owner's last message: it goes again with the next one.
     func forgetUnansweredQuestion()
 }
@@ -105,6 +107,30 @@ final class AnthropicClient: ModelClient {
 
     func forgetUnansweredQuestion() {
         if history.last?["role"] as? String == "user", history.last?["content"] is String { history.removeLast() }
+    }
+
+    func clearPreviousSkillResults() {
+        let ids = Set(history.flatMap { entry -> [String] in
+            guard let blocks = entry["content"] as? [[String: Any]] else { return [] }
+            return blocks.compactMap { block in
+                guard block["type"] as? String == "tool_use", block["name"] as? String == "skill_load" else { return nil }
+                return block["id"] as? String
+            }
+        })
+        guard !ids.isEmpty else { return }
+        history = history.map { entry in
+            guard entry["role"] as? String == "user", var blocks = entry["content"] as? [[String: Any]] else { return entry }
+            blocks = blocks.map { block in
+                guard block["type"] as? String == "tool_result",
+                      let id = block["tool_use_id"] as? String, ids.contains(id) else { return block }
+                var safe = block
+                safe["content"] = [["type": "text", "text": "[skill_load result omitted at the task boundary; load again only if relevant]" ]]
+                return safe
+            }
+            var safe = entry
+            safe["content"] = blocks
+            return safe
+        }
     }
 
     func next(instructions: String, tools: [ToolSpec]) async throws -> ModelTurn {

@@ -109,19 +109,8 @@ final class PiLoop {
 
     var signature: String { "pi:\(provider.rawValue)/\(model.id)" }
     var messages: [AgentMessage] { agent.state.messages }
-    var hasCurrentCustomBackups: Bool {
-        guard let endpoint else { return true }
-        return endpoint.backups == CustomEndpointClient.backupAddresses(for: model)
-    }
-
-    /// Keep custom provider requests identified as Poki without imitating another client.
-    static func clientIdentity(version: String? = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) -> ClientIdentity {
-        let cleanVersion = version?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let agent = "Poki/\(cleanVersion.flatMap { $0.isEmpty ? nil : $0 } ?? "dev")"
-        return ClientIdentity(
-            userAgent: .custom(agent),
-            attribution: .value(ClientAttribution(name: "Poki", url: "https://github.com/JosssphZhou/poki"))
-        )
+    var hasCurrentCustomConfiguration: Bool {
+        endpoint?.matchesCurrentProviderConfiguration ?? true
     }
 
     /// Only forward `sessionId` to providers confirmed to accept OpenAI's `prompt_cache_key`
@@ -291,7 +280,7 @@ final class PiLoop {
                 return try streamSimple(model: model, context: Context(messages: messages), options: options)
             },
             sessionId: Self.sessionCacheKey(for: provider, model: model, sessionID: sessionID),
-            identity: provider == .custom ? Self.clientIdentity() : nil,
+            identity: nil,
             getApiKey: { _ in await ModelCredential.apiKey(for: provider, piProvider: model.provider) },
             toolExecution: .sequential,
             prepareToolResultMessage: { result in
@@ -355,6 +344,7 @@ final class PiLoop {
              timing: ChatStepTiming? = nil, onText: @escaping @MainActor (String) -> Void) async -> Outcome {
         gate.reset()
         stall.reset()
+        agent.messages = Self.withoutPriorSkillLoads(agent.messages)
         toolPolicy.set(includeMemoryAttribution: includeMemoryAttribution,
                        includeCountedScroll: includeCountedScroll,
                        includeCountedScrollReply: includeCountedScrollReply,
@@ -425,6 +415,16 @@ final class PiLoop {
             return .failed(Self.words(message, provider: provider))
         }
         return .done
+    }
+
+    /// Previously loaded skill bodies are scoped to one task; the tool call stays paired with a safe placeholder.
+    nonisolated static func withoutPriorSkillLoads(_ messages: [AgentMessage]) -> [AgentMessage] {
+        messages.map { message in
+            guard case .toolResult(var result) = message, result.toolName == "skill_load" else { return message }
+            result.content = [.text(TextContent(text: "[skill_load result omitted at the task boundary; load again only if relevant]"))]
+            result.details = nil
+            return .toolResult(result)
+        }
     }
 
     /// Ends the task after the step under way: nothing more is sent to the phone or the model.

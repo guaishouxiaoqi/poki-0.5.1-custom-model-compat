@@ -53,24 +53,28 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
     /// The address requests are made for, and the ones to move them to, in order.
     private let primary: String?
     let backups: [String]
+    private let customProviderID: UUID?
     private let customHeader: CustomRequestHeader?
     /// The conversation that owns requests made by this HTTP client. Never take this from global chat state.
     private let conversationSessionID: String?
 
     init(inner: any ProviderHTTPClient = DefaultProviderHTTPClient(), primary: String? = nil,
-         backups: [String] = [], conversationSessionID: String? = nil, customHeader: CustomRequestHeader? = nil) {
+         backups: [String] = [], conversationSessionID: String? = nil, customHeader: CustomRequestHeader? = nil,
+         customProviderID: UUID? = nil) {
         self.inner = inner
         self.primary = primary.map(ModelCatalog.normalizedAddress)
         self.backups = backups.map(ModelCatalog.normalizedAddress).filter { !$0.isEmpty }
+        self.customProviderID = customProviderID
         self.conversationSessionID = conversationSessionID
         self.customHeader = customHeader
     }
 
     /// The client for one custom provider's model and one saved conversation.
     convenience init(for model: Model, sessionID: String? = nil) {
-        let header = CustomProviders.provider(piProvider: model.provider).flatMap { CustomProviders.requestHeader(for: $0.id) }
+        let provider = CustomProviders.provider(piProvider: model.provider)
+        let header = provider.flatMap { CustomProviders.requestHeader(for: $0.id) }
         self.init(primary: model.baseUrl, backups: Self.backupAddresses(for: model),
-                  conversationSessionID: sessionID, customHeader: header)
+                  conversationSessionID: sessionID, customHeader: header, customProviderID: provider?.id)
     }
 
     /// A backup URL is a *new* recipient. Do not forward the primary's OpenCode session
@@ -96,6 +100,15 @@ final class CustomEndpointClient: ProviderHTTPClient, @unchecked Sendable {
 
     static func backupAddresses(for model: Model) -> [String] {
         CustomProviders.provider(piProvider: model.provider)?.backups.map(\.normalized) ?? []
+    }
+
+    /// Whether this cached client still reflects the saved custom provider settings. The
+    /// conversation loop is reused between tasks, so a changed request header must invalidate it.
+    var matchesCurrentProviderConfiguration: Bool {
+        guard let customProviderID,
+              let provider = CustomProviders.provider(customProviderID) else { return false }
+        return backups == provider.backups.map(\.normalized)
+            && customHeader == CustomProviders.requestHeader(for: customProviderID)
     }
 
     /// Resolve the original API against the backup's own base address, using pi's path rules.

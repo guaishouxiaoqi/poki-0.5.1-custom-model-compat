@@ -227,8 +227,9 @@ enum VoiceDirect {
         realtimeSession(for: settingsAccount(in: storage), storage: storage)
     }
 
-    private static func realtimeSession(for account: VoiceAccount, storage: PokiStorage = .live) -> [String: Any] {
-        let selected = ModelCatalog.voiceModelID(for: account, storage: storage)
+    private static func realtimeSession(for account: VoiceAccount, modelOverride: String? = nil,
+                                        storage: PokiStorage = .live) -> [String: Any] {
+        let selected = modelOverride ?? ModelCatalog.voiceModelID(for: account, storage: storage)
         let voice = VoiceCatalog.voice(for: .realtimeAPI, in: storage)
         return [
             "type": "realtime", "model": account == .openai && selected.hasPrefix("gpt-live-") ? ModelCatalog.voiceRealtime : selected,
@@ -312,15 +313,36 @@ enum VoiceDirect {
     static func token(apiKey: String, account: VoiceAccount? = nil, storage: PokiStorage = .live) async throws -> VoiceBridge.Token {
         let account = account ?? settingsAccount(in: storage)
         guard let base = account.base(in: storage) else { throw VoiceError.noBridge }
-        let session = realtimeSession(for: account, storage: storage)
+        let header: CustomRequestHeader?
+        if case .custom(let id) = account { header = CustomProviders.requestHeader(for: id, storage: storage) }
+        else { header = nil }
+        let model = ModelCatalog.voiceModelID(for: account, storage: storage)
+        let session = realtimeSession(for: account, modelOverride: model, storage: storage)
+        return try await issueToken(apiKey: apiKey, base: base, session: session, header: header)
+    }
+
+    /// A client secret for a draft provider configuration, without saving that configuration first.
+    static func token(apiKey: String, account: VoiceAccount, base: URL, model: String,
+                      header: CustomRequestHeader?, storage: PokiStorage = .live) async throws -> VoiceBridge.Token {
+        let session = realtimeSession(for: account, modelOverride: model, storage: storage)
+        return try await issueToken(apiKey: apiKey, base: base, session: session, header: header)
+    }
+
+    /// Builds the client-secret request shared by normal voice startup and the connectivity test.
+    static func clientSecretRequest(apiKey: String, base: URL, session: [String: Any],
+                                    header: CustomRequestHeader? = nil) throws -> URLRequest {
         var request = URLRequest(url: base.appending(path: "realtime/client_secrets"), timeoutInterval: 20)
         request.httpMethod = "POST"
         if !apiKey.isEmpty, apiKey != "none" { request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization") }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["expires_after": ["anchor": "created_at", "seconds": 60], "session": session])
-        if case .custom(let id) = account, let header = CustomProviders.requestHeader(for: id, storage: storage) {
-            request = header.applying(to: request)
-        }
+        if let header { request = header.applying(to: request) }
+        return request
+    }
+
+    private static func issueToken(apiKey: String, base: URL, session: [String: Any],
+                                   header: CustomRequestHeader?) async throws -> VoiceBridge.Token {
+        let request = try clientSecretRequest(apiKey: apiKey, base: base, session: session, header: header)
         let (data, response) = try await URLSession.shared.data(for: request)
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0

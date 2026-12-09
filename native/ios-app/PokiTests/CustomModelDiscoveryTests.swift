@@ -124,6 +124,25 @@ final class CustomModelDiscoveryTests: XCTestCase {
         XCTAssertEqual(ModelServerStub.requests.first?.headers["x-test-feature"], "fixture-value")
     }
 
+    func testCachedPiLoopIsInvalidatedWhenSavedCustomHeaderChanges() throws {
+        let provider = CustomProvider(endpoints: [CustomEndpoint(url: address, api: .chatCompletions)],
+                                      model: "fixture-model", requestHeaderName: "X-Test-Feature")
+        try ModelKeys.saveCustom(provider, typedKey: "", keepKey: false, customHeaderValue: "first-value")
+        let model = try XCTUnwrap(ModelProvider.custom.piModel(CustomProviders.choiceID(provider.id, provider.model)))
+        let loop = PiLoop(provider: .custom, model: model, sessionID: "header-cache-test", tools: []) { _ in
+            .init(text: "No tools", jpeg: nil, isError: false)
+        }
+        XCTAssertTrue(loop.hasCurrentCustomConfiguration)
+
+        try CustomProviders.saveHeaderValue("second-value", name: "X-Test-Feature", for: provider.id)
+        XCTAssertFalse(loop.hasCurrentCustomConfiguration, "A loop holding the previous header must be rebuilt")
+
+        let refreshed = PiLoop(provider: .custom, model: model, sessionID: "header-cache-test", tools: []) { _ in
+            .init(text: "No tools", jpeg: nil, isError: false)
+        }
+        XCTAssertTrue(refreshed.hasCurrentCustomConfiguration)
+    }
+
     func testSavedHeaderIsPrivateAndFollowsCustomServiceFallback() async throws {
         let backup = "https://backup.model-server.test/v1"
         let provider = CustomProvider(endpoints: [
@@ -432,6 +451,65 @@ final class CustomModelDiscoveryTests: XCTestCase {
         XCTAssertEqual(ModelServerStub.requests.first?.url?.absoluteString, address + "/realtime/client_secrets")
         VoiceDirect.set(.openai, on: true)
         XCTAssertFalse(VoiceDirect.isOn(.custom(provider.id)))
+    }
+
+    func testCustomRealtimeDefaultIsClearlyACandidateUntilTheListReturnsIt() throws {
+        let id = UUID()
+        let key = "models.listed.voice.custom.\(id.uuidString)"
+        let previous = UserDefaults.standard.object(forKey: key)
+        defer {
+            if let previous { UserDefaults.standard.set(previous, forKey: key) }
+            else { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        UserDefaults.standard.removeObject(forKey: key)
+
+        let account = VoiceAccount.custom(id)
+        let candidate = try XCTUnwrap(ModelCatalog.voiceChoices(for: account).first)
+        XCTAssertEqual(candidate.id, ModelCatalog.voiceRealtime)
+        XCTAssertEqual(candidate.name, AppLocalization.text("GPT Realtime 2.1 (candidate)"))
+        XCTAssertFalse(ModelCatalog.customVoiceModelsReturned(id))
+
+        UserDefaults.standard.set([ModelCatalog.voiceRealtime, "gateway-realtime"], forKey: key)
+        XCTAssertTrue(ModelCatalog.customVoiceModelsReturned(id))
+        XCTAssertEqual(ModelCatalog.voiceChoices(for: account).map(\.id), [ModelCatalog.voiceRealtime, "gateway-realtime"])
+        XCTAssertEqual(ModelCatalog.voiceChoices(for: account).first?.name, ModelCatalog.voiceRealtime)
+    }
+
+    func testDraftRealtimeClientSecretUsesDraftModelAndCustomHeader() async throws {
+        let header = CustomRequestHeader(name: "X-Test-Feature", value: "fixture-value")
+        ModelServerStub.responder = { request, body in
+            XCTAssertEqual(request.url?.path, "/v1/realtime/client_secrets")
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer draft-test-key")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "X-Test-Feature"), "fixture-value")
+            let json = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
+            let session = json?["session"] as? [String: Any]
+            XCTAssertEqual(session?["model"] as? String, "gateway-realtime")
+            return (200, "application/json", #"{"value":"ek_fixture"}"#)
+        }
+
+        let token = try await VoiceDirect.token(apiKey: "draft-test-key", account: .custom(UUID()),
+                                                base: URL(string: address)!, model: "gateway-realtime", header: header)
+
+        XCTAssertEqual(token.value, "ek_fixture")
+        XCTAssertEqual(token.model, "gateway-realtime")
+        XCTAssertEqual(ModelServerStub.requests.first?.headers["x-test-feature"], "fixture-value")
+    }
+
+    func testRealtimeCallsSendCustomHeaderOnlyWhenExplicitlyProvided() {
+        let header = CustomRequestHeader(name: "X-Test-Feature", value: "fixture-value")
+        let custom = VoiceLink.realtimeCallRequest(secret: "ek_fixture", base: URL(string: address)!,
+                                                   offer: "sdp-offer", customHeader: header)
+        XCTAssertEqual(custom.url?.path, "/v1/realtime/calls")
+        XCTAssertEqual(custom.httpMethod, "POST")
+        XCTAssertEqual(custom.value(forHTTPHeaderField: "Authorization"), "Bearer ek_fixture")
+        XCTAssertEqual(custom.value(forHTTPHeaderField: "Content-Type"), "application/sdp")
+        XCTAssertEqual(custom.value(forHTTPHeaderField: "X-Test-Feature"), "fixture-value")
+        XCTAssertEqual(String(decoding: custom.httpBody ?? Data(), as: UTF8.self), "sdp-offer")
+
+        let openAI = VoiceLink.realtimeCallRequest(secret: "ek_fixture", base: URL(string: "https://api.openai.com/v1")!,
+                                                   offer: "sdp-offer")
+        XCTAssertNil(openAI.value(forHTTPHeaderField: "X-Test-Feature"))
     }
 
     func testTheSingleOldEndpointMigratesAfterItsKeyBecomesReadable() throws {

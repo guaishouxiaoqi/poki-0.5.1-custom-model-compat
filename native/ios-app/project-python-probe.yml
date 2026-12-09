@@ -1,0 +1,44 @@
+# Isolated experiment overlay: build the real external-connection Poki app with embedded CPython.
+# XcodeGen merges included dictionaries recursively and appends arrays, preserving Poki's
+# original sources, dependencies, flags, and build targets.
+include: project-external.yml
+name: PokiPythonProbe
+
+targets:
+  Poki:
+    sources:
+      - path: PythonProbe/PythonProbeRunner.m
+      - path: PythonProbe/PythonProbeView.swift
+      - path: PythonProbe/ProbeBuiltin/probe_builtin.py
+        buildPhase: resources
+    dependencies:
+      - framework: ../../build/python-probe-support/Python.xcframework
+        embed: true
+        codeSign: false
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) POKI_APP POKI_PYTHON_PROBE $(POKI_SIRI_TOOLS_FLAG)
+        SWIFT_OBJC_BRIDGING_HEADER: PythonProbe/PythonProbe-Bridging-Header.h
+        ENABLE_TESTABILITY: YES
+        FRAMEWORK_SEARCH_PATHS: [$(inherited), $(PROJECT_DIR)/../../build/python-probe-support]
+        HEADER_SEARCH_PATHS: [$(inherited), $(SRCROOT)/../launcher/include, $(SRCROOT)/Poki/Native, $(BUILT_PRODUCTS_DIR)/Python.framework/Headers]
+        CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER: NO
+    postBuildScripts:
+      - name: Process Python standard library and extensions
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          source "$PROJECT_DIR/../../build/python-probe-support/Python.xcframework/build/utils.sh"
+          # install_python signs extension frameworks itself; ad-hoc signing supports simulator
+          # execution and an unsigned device IPA without requiring a team certificate.
+          EXPANDED_CODE_SIGN_IDENTITY="-"
+          EXPANDED_CODE_SIGN_IDENTITY_NAME="-"
+          install_python ../../build/python-probe-support/Python.xcframework
+
+schemes:
+  Poki:
+    build:
+      targets:
+        Poki: all
+    run:
+      config: Debug

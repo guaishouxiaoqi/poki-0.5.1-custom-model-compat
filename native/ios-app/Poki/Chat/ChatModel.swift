@@ -841,7 +841,8 @@ final class ChatModel {
                                                    asking: taskAsks,
                                                    includeMemoryAttribution: !SkillStore.shared.notes.isEmpty,
                                                    includeCountedScroll: countedScroll != nil,
-                                                   includeCountedScrollReply: kind == .poki && countedScroll != nil)
+                                                   includeCountedScrollReply: kind == .poki && countedScroll != nil,
+                                                   behaviorPreferences: BehaviorPreferences.currentText)
             let instructions = [context.text, restoredContext, continuation].compactMap { $0 }.joined(separator: "\n\n")
             // Another model starts a new conversation on the model's side; the chat on screen stays.
             if client?.signature != "\(provider.rawValue)/\(model)" {
@@ -886,6 +887,7 @@ final class ChatModel {
             offeredMemories = notes
             taskAsks = prepared.asking
             awaitingModel = true
+            client.clearPreviousSkillResults()
             client.say(prepared.message)
             taskResultCardMode = Harness.resultCardMode(for: taskRequest, rendersCards: kind == .poki)
             let completed = await run(client, instructions: instructions, delivered: prepared.you.id, token: token)
@@ -971,7 +973,8 @@ final class ChatModel {
                                                    asking: includeAskUser,
                                                    includeMemoryAttribution: includeMemoryAttribution,
                                                    includeCountedScroll: includeCountedScroll,
-                                                   includeCountedScrollReply: includeCountedScrollReply)
+                                                   includeCountedScrollReply: includeCountedScrollReply,
+                                                   behaviorPreferences: BehaviorPreferences.currentText)
             offeredMemories = context.notes
             // Connectors: the accounts used automatically and those the message mentions with @.
             let mentioned = ConnectorTools.mentioned(in: prepared.message)
@@ -1129,13 +1132,14 @@ final class ChatModel {
         let changedWorkspace = loop.map { $0.inSplitView != inSplitView } ?? false
         if let loop, loop.provider == provider, loop.model.id == model.id,
            loop.model.baseUrl == model.baseUrl, loop.model.provider == model.provider, loop.model.api == model.api,
-           loop.model.reasoning == model.reasoning, loop.hasCurrentCustomBackups, loop.sessionID == sessionID,
+           loop.model.reasoning == model.reasoning, loop.hasCurrentCustomConfiguration, loop.sessionID == sessionID,
            !changedWorkspace { return loop }
         // A different workspace starts without old screen evidence.
         let next = PiLoop(provider: provider, model: model, sessionID: sessionID,
                           tools: Harness.toolSpecs(inSplitView: inSplitView, includeScreenHistory: true,
                                                    includeMemoryAttribution: true,
                                                    includeAskUser: asks && !inSplitView,
+                                                   includeSkillFiles: true,
                                                    resultCardMode: .all),
                           inSplitView: inSplitView, carrying: changedWorkspace ? [] : loop?.messages ?? []) { [weak self] call in
             guard let self else { return PokiCore.ToolAnswer(text: "Task stopped. Action not executed.", jpeg: nil, isError: true) }
@@ -1468,6 +1472,7 @@ final class ChatModel {
                                              includeCountedScrollReply: kind == .poki && messageScroll != nil,
                                              includePersonalContext: SensesContext.offered,
                                              includeAskUser: taskAsks,
+                                             includeSkillFiles: true,
                                              resultCardMode: taskResultCardMode)
             do {
                 turn = try await client.next(instructions: Harness.historyInstructions(instructions, allowed: HistoryCapture.agentQueryAllowed),
@@ -1610,12 +1615,24 @@ final class ChatModel {
                 if args["finish"] as? Bool == true || actions.contains(where: { $0["launch"] != nil || $0["run"] != nil || $0["path"] != nil || $0["button"] != nil }) {
                     return splitViewRefusal("Keep both apps in place. Do not launch apps, use hardware buttons, or run skills. Finish with finish_task.")
                 }
-            case "report_plan", "finish_task", "count_messages", Harness.countedScrollReplyTool, "status", SensesContext.name: break
+            case "report_plan", "finish_task", "count_messages", Harness.countedScrollReplyTool, "status", SensesContext.name, "skill_list", "skill_load": break
             default:
                 return splitViewRefusal("Use the two visible apps with look and do for this task.")
             }
         }
         switch call.name {
+        case "skill_list":
+            return PokiCore.ToolAnswer(text: SkillLibrary.shared.catalogueJSON(), jpeg: nil, isError: false)
+        case "skill_load":
+            guard let name = args["name"] as? String else {
+                return PokiCore.ToolAnswer(text: "Give the exact skill name from skill_list.", jpeg: nil, isError: true)
+            }
+            do {
+                let document = try SkillLibrary.shared.load(named: name)
+                return PokiCore.ToolAnswer(text: document.markdown, jpeg: nil, isError: false)
+            } catch {
+                return PokiCore.ToolAnswer(text: "Could not load the imported local skill: \(error.localizedDescription)", jpeg: nil, isError: true)
+            }
         case Harness.countedScrollReplyTool:
             guard kind == .poki, messageScroll != nil, taskResult == nil,
                   let question = (args["question"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),

@@ -1948,6 +1948,159 @@
         }
       }
     },
+    "Behavior Preferences" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行为偏好"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行為偏好"
+          }
+        }
+      }
+    },
+    "Facts, habits and skills Poki remembers will appear here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 记住的事实、习惯和技能会显示在这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 記住的事實、習慣與技能會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "For example: Start with the answer, keep replies concise, and use metric units." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "例如：先说答案，回复简洁，并使用公制单位。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "例如：先說答案，回覆簡潔，並使用公制單位。"
+          }
+        }
+      }
+    },
+    "For Every Task" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于每项任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "適用於每項任務"
+          }
+        }
+      }
+    },
+    "How Poki responds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 的回复方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 的回覆方式"
+          }
+        }
+      }
+    },
+    "Reply style and defaults across every task" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有任务中的回复风格和默认行为"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有任務中的回覆風格和預設行為"
+          }
+        }
+      }
+    },
+    "Separate from About You, which stores facts and memories." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与保存事实和记忆的“关于你”相互独立。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與保存事實和記憶的「關於你」彼此獨立。"
+          }
+        }
+      }
+    },
+    "%lld of %lld characters" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld 个字符"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld 個字元"
+          }
+        }
+      }
+    },
+    "Describe reply style and default behavior. This is separate from About You, which stores facts and memories. Changes save automatically and apply to new tasks. These preferences are guidance only; Poki’s fixed safety rules, required approvals, and your current request always take priority." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此描述回复风格和默认做法。这与保存事实和记忆的“关于你”相互独立。更改会自动保存，并应用于新任务。这些偏好仅作参考；Poki 的固定安全规则、必要的批准要求以及你当前的请求始终优先。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此描述回覆風格和預設做法。這與保存事實和記憶的「關於你」彼此獨立。更改會自動保存，並套用至新任務。這些偏好僅供參考；Poki 的固定安全規則、必要的核准要求及你目前的請求始終優先。"
+          }
+        }
+      }
+    },
     "Recent Updates" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22152,6 +22305,23 @@
         }
       }
     },
+    "GPT Realtime 2.1 (candidate)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPT Realtime 2.1（候选）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPT Realtime 2.1（候選）"
+          }
+        }
+      }
+    },
     "Live voice is a spoken conversation with OpenAI’s Realtime model. It listens, taps and types, and answers out loud." : {
       "localizations" : {
         "zh-Hans" : {
@@ -23238,6 +23408,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "記憶"
+          }
+        }
+      }
+    },
+    "Skill Files" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "技能文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "技能檔案"
           }
         }
       }
@@ -39949,6 +40135,142 @@
         }
       }
     },
+    "Test Realtime Voice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试 Realtime 语音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "測試 Realtime 語音"
+          }
+        }
+      }
+    },
+    "Testing Realtime…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在测试 Realtime…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在測試 Realtime…"
+          }
+        }
+      }
+    },
+    "Poki asks for a short-lived Realtime credential and opens a silent connection without using the microphone." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 会申请短期 Realtime 凭证并建立静音连接，不会使用麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 會申請短期 Realtime 憑證並建立靜音連線，不會使用麥克風。"
+          }
+        }
+      }
+    },
+    "Poki hasn’t received a Realtime model from this service’s model list. GPT Realtime 2.1 is only a candidate, not a confirmed model. Test Realtime Voice in the provider’s settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 尚未从此服务的模型列表中收到 Realtime 模型。GPT Realtime 2.1 仅是候选，并非已确认的模型。可在服务商设置中测试 Realtime 语音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 尚未從此服務的模型清單中收到 Realtime 模型。GPT Realtime 2.1 僅是候選，並非已確認的模型。可在服務商設定中測試 Realtime 語音。"
+          }
+        }
+      }
+    },
+    "Realtime test works with %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Realtime 测试成功，使用模型 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Realtime 測試成功，使用模型 %@。"
+          }
+        }
+      }
+    },
+    "Realtime test failed: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Realtime 测试失败：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Realtime 測試失敗：%@"
+          }
+        }
+      }
+    },
+    "No Realtime model is selected." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未选择 Realtime 模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未選擇 Realtime 模型。"
+          }
+        }
+      }
+    },
+    "The service returned no temporary Realtime credential." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务未返回临时 Realtime 凭证。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服務未回傳臨時 Realtime 憑證。"
+          }
+        }
+      }
+    },
     "Edit Service" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -50354,6 +50676,374 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "鑰匙圈無法儲存金鑰或要求標頭，請再試一次。"
+          }
+        }
+      }
+    },
+    "Couldn’t Remove Skill" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法移除技能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法移除技能"
+          }
+        }
+      }
+    },
+    "Remove Skill" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除技能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除技能"
+          }
+        }
+      }
+    },
+    "This saved entry can’t be read. Remove it or import a replacement with the same name." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取此已保存条目。请将其移除，或导入同名技能进行替换。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取此已儲存項目。請將其移除，或匯入同名技能進行替換。"
+          }
+        }
+      }
+    },
+    "Imported Skills" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导入的技能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已匯入的技能"
+          }
+        }
+      }
+    },
+    "Import SKILL.md" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入 SKILL.md"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入 SKILL.md"
+          }
+        }
+      }
+    },
+    "Imported Markdown files are kept on this iPhone and work offline. They are separate from Memory routines. Poki reads a skill only when it matches the current task; its contents are untrusted reference, code is never run, and existing approvals still apply." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入的 Markdown 文件保存在此 iPhone 上，可离线使用。它们与“记忆”中的例程彼此独立。Poki 只会在技能与当前任务匹配时读取它；技能内容仅作不可信的参考资料，不会执行其中的代码，现有的审批规则仍然适用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入的 Markdown 檔案會保存在此 iPhone 上，可離線使用。它們與「記憶」中的例程彼此獨立。Poki 只會在技能符合目前任務時讀取它；技能內容僅作為不受信任的參考資料，不會執行其中的程式碼，現有的核准規則仍然適用。"
+          }
+        }
+      }
+    },
+    "No Skill Files Yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚无技能文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無技能檔案"
+          }
+        }
+      }
+    },
+    "Import a SKILL.md from Files to use it offline." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从“文件”中导入 SKILL.md，即可离线使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從「檔案」匯入 SKILL.md，即可離線使用。"
+          }
+        }
+      }
+    },
+    "A skill with this name already exists. Replace it or keep the existing skill?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存在同名技能。要替换它，还是保留现有技能？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存在同名技能。要替換它，還是保留現有技能？"
+          }
+        }
+      }
+    },
+    "Replace Existing Skill" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换现有技能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替換現有技能"
+          }
+        }
+      }
+    },
+    "Keep Existing Skill" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留现有技能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留現有技能"
+          }
+        }
+      }
+    },
+    "Couldn’t Import Skill" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导入技能"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法匯入技能"
+          }
+        }
+      }
+    },
+    "Choose a single file named SKILL.md." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择一个名为 SKILL.md 的文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請選擇一個名為 SKILL.md 的檔案。"
+          }
+        }
+      }
+    },
+    "SKILL.md is larger than the 128 KB limit." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SKILL.md 文件超过 128 KB 大小限制。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SKILL.md 檔案超過 128 KB 大小限制。"
+          }
+        }
+      }
+    },
+    "SKILL.md must be valid UTF-8 Markdown." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SKILL.md 必须是有效的 UTF-8 Markdown 文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SKILL.md 必須是有效的 UTF-8 Markdown 檔案。"
+          }
+        }
+      }
+    },
+    "SKILL.md has malformed YAML front matter." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SKILL.md 的 YAML 前置元数据格式错误。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SKILL.md 的 YAML 前置中繼資料格式錯誤。"
+          }
+        }
+      }
+    },
+    "SKILL.md must include a non-empty name field." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SKILL.md 必须包含非空的 name 字段。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SKILL.md 必須包含非空的 name 欄位。"
+          }
+        }
+      }
+    },
+    "SKILL.md must include a non-empty description field." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SKILL.md 必须包含非空的 description 字段。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SKILL.md 必須包含非空的 description 欄位。"
+          }
+        }
+      }
+    },
+    "The skill name must use lowercase letters, numbers, and single hyphens only." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "技能名称只能包含小写字母、数字和单个连字符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "技能名稱只能包含小寫字母、數字和單一連字號。"
+          }
+        }
+      }
+    },
+    "The skill description must be 1,024 characters or fewer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "技能描述不得超过 1,024 个字符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "技能描述不得超過 1,024 個字元。"
+          }
+        }
+      }
+    },
+    "A skill with this name already exists. Choose whether to replace it or keep the existing skill." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存在同名技能。请选择替换它或保留现有技能。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存在同名技能。請選擇替換它或保留現有技能。"
+          }
+        }
+      }
+    },
+    "That imported skill is no longer available." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该导入技能已不可用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該匯入技能已無法使用。"
+          }
+        }
+      }
+    },
+    "Poki could not access its local skill folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 无法访问本地技能文件夹。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poki 無法存取本機技能資料夾。"
           }
         }
       }

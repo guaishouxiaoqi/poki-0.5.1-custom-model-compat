@@ -35,6 +35,21 @@ final class OpenAIClient: ModelClient {
         if input.last?["role"] as? String == "user" { input.removeLast() }
     }
 
+    func clearPreviousSkillResults() {
+        let ids = Set(input.compactMap { entry -> String? in
+            guard entry["type"] as? String == "function_call", entry["name"] as? String == "skill_load" else { return nil }
+            return entry["call_id"] as? String
+        })
+        guard !ids.isEmpty else { return }
+        input = input.map { entry in
+            guard entry["type"] as? String == "function_call_output",
+                  let id = entry["call_id"] as? String, ids.contains(id) else { return entry }
+            var safe = entry
+            safe["output"] = [["type": "input_text", "text": "[skill_load result omitted at the task boundary; load again only if relevant]"]]
+            return safe
+        }
+    }
+
     func next(instructions: String, tools: [ToolSpec]) async throws -> ModelTurn {
         let revision = HistoryCapture.agentQueryRevision
         input = input.map { entry in

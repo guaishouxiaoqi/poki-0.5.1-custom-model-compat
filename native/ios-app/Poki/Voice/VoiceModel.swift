@@ -980,7 +980,11 @@ final class VoiceModel {
                 }
             } else {
                 guard let secret = token.value else { throw VoiceError.noBridge }
-                try await link.connect(secret: secret, base: token.base.flatMap { URL(string: $0) }, microphone: microphone, direct: direct)
+                let header: CustomRequestHeader?
+                if let account, case .custom(let id) = account { header = CustomProviders.requestHeader(for: id, storage: storage) }
+                else { header = nil }
+                try await link.connect(secret: secret, base: token.base.flatMap { URL(string: $0) },
+                                       microphone: microphone, direct: direct, customHeader: header)
             }
         }
         do {

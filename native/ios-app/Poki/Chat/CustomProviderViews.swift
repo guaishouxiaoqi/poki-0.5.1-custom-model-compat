@@ -129,6 +129,9 @@ struct CustomProviderEditor: View {
     @State private var results: [UUID: Outcome] = [:]
     @State private var testing = false
     @State private var connectionTest: Task<Void, Never>?
+    @State private var realtimeTesting = false
+    @State private var realtimeResult: RealtimeConnectionCheck.Result?
+    @State private var realtimeTest: Task<Void, Never>?
     @State private var saved = false
     @State private var failed = false
     /// The hosts the saved key was saved for.
@@ -265,7 +268,7 @@ struct CustomProviderEditor: View {
                             if testing { ProgressView() }
                         }
                     }
-                    .disabled(testing || !canSave)
+                    .disabled(testing || realtimeTesting || !canSave)
                     .accessibilityIdentifier("customEditor.test")
                 } footer: {
                     Group {
@@ -287,6 +290,28 @@ struct CustomProviderEditor: View {
                     .settingsFooter()
                 }
 
+                Section {
+                    Button(action: testRealtime) {
+                        HStack {
+                            Text(realtimeTesting ? "Testing Realtime…" : "Test Realtime Voice")
+                            Spacer()
+                            if realtimeTesting { ProgressView() }
+                        }
+                    }
+                    .disabled(testing || realtimeTesting || !canSave)
+                    .accessibilityIdentifier("customEditor.testRealtime")
+                    if let realtimeResult {
+                        Text(verbatim: realtimeResult.message)
+                            .foregroundStyle(realtimeResult.passed ? Color(.systemGreen) : Color(.systemOrange))
+                            .accessibilityIdentifier("customEditor.realtimeResult")
+                    }
+                } footer: {
+                    Group {
+                        Text("Poki asks for a short-lived Realtime credential and opens a silent connection without using the microphone.")
+                    }
+                    .settingsFooter()
+                }
+
                 if !keyHosts.isEmpty, CustomProviders.key(draft.id) != nil {
                     Section { Button("Remove Key", role: .destructive) { CustomProviders.removeKey(draft.id); keyHosts = [] } }
                 }
@@ -297,10 +322,13 @@ struct CustomProviderEditor: View {
                 connectionTest?.cancel()
                 connectionTest = nil
                 testing = false
+                realtimeTest?.cancel()
+                realtimeTest = nil
+                realtimeTesting = false
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(saved ? "Done" : "Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(!canSave || testing) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(!canSave || testing || realtimeTesting) }
             }
         }
     }
@@ -411,6 +439,32 @@ struct CustomProviderEditor: View {
                 guard !Task.isCancelled else { return }
                 dismiss()
             }
+        }
+    }
+
+    /// Exercises the provider's client-secret and WebRTC call endpoints with the unsaved draft values.
+    private func testRealtime() {
+        guard let endpoint = filled.first else { return }
+        realtimeTest?.cancel()
+        realtimeTesting = true
+        realtimeResult = nil
+        let address = endpoint.normalized
+        let apiKey = key(for: address)
+        let model = ModelCatalog.voiceModelID(for: .custom(draft.id))
+        let header = CustomProviders.requestHeader(for: draft.id, name: trimmedHeaderName,
+                                                   typedValue: headerValue, enabled: draft.sendsRequestHeader)
+        let providerID = draft.id
+        realtimeTest = Task {
+            defer {
+                if !Task.isCancelled {
+                    realtimeTest = nil
+                    realtimeTesting = false
+                }
+            }
+            let result = await RealtimeConnectionCheck.run(address: address, providerID: providerID,
+                                                           model: model, apiKey: apiKey, header: header)
+            guard !Task.isCancelled else { return }
+            realtimeResult = result
         }
     }
 
