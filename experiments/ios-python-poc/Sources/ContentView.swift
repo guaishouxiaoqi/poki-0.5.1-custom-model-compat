@@ -20,7 +20,7 @@ struct ContentView: View {
             .background(.bar)
 
 #if targetEnvironment(simulator)
-            Text("模拟器 SDK 不提供 ScreenCaptureKit；这里只验证无用户授权画面时 screen.capture() 会拒绝。授权采集需在 iOS 27+ iPhone 上测试。")
+            Text("模拟器 SDK 不提供 ScreenCaptureKit；这里只验证 screen.capture() 与 screen.recognize_text() 在无授权帧时拒绝访问，并用内存合成样图验证本机 Vision OCR。真实授权画面 OCR 需在 iOS 27+ iPhone 上测试。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -89,7 +89,7 @@ private struct ScreenCaptureControls: View {
                     .foregroundStyle(.red)
             }
 
-            Text("确认系统选择器中的整个屏幕共享后，切到其他 App 停留片刻，再返回运行 Python。仅在本 POC 处于后台时每秒最多采一帧；停止共享会清除内存帧。无音频、OCR、点击、网络传送或持久录制。")
+            Text("确认系统选择器中的整个屏幕共享后，切到其他 App 停留片刻，再返回运行 Python。仅在本 POC 处于后台时每秒最多采一帧；screen.recognize_text() 按需用 iOS Vision 在本机识别最近一帧，只返回文字。停止共享会清除内存帧。无音频、点击、网络传送或持久录制。")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

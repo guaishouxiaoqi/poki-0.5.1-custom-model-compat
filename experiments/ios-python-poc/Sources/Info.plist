@@ -24,8 +24,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSScreenCaptureUsageDescription</key>
-	<string>屏幕画面只会在你点击开始并确认苹果系统的整个屏幕共享后采集；仅本 POC 在后台时每秒最多采样一帧，保存在设备内存中供本地 Python 读取，不采集音频、不联网传送，也不写入持久存储。</string>
+		<key>NSScreenCaptureUsageDescription</key>
+		<string>屏幕画面只会在你点击开始并确认苹果系统的整个屏幕共享后采集；仅本 POC 在后台时每秒最多采样一帧。画面保存在设备内存中，供本机 Python 读取或由 iOS Vision 按需识别文字；不采集音频、不联网传送，也不写入持久存储。</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>screen-capture</string>

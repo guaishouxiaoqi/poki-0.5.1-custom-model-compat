@@ -46,8 +46,17 @@ assert receipt.get("ok") is True, receipt
 assert receipt.get("platform") == "ios", receipt
 assert receipt.get("runtime", "").startswith("3.13."), receipt
 assert receipt.get("hostRoundTrip") is True, receipt
-assert receipt.get("hostChecks") == {"echo": True, "get_info": True, "log": True, "screen_capture": True}, receipt
+assert receipt.get("hostChecks") == {
+    "echo": True,
+    "get_info": True,
+    "log": True,
+    "screen_capture": True,
+    "screen_ocr_no_frame": True,
+    "vision_ocr_fixture": True,
+}, receipt
 assert "Host echo: POKI_ECHO_OK" in receipt.get("output", ""), receipt
 assert "Screen capture unavailable: No user-authorized screen frame is available." in receipt.get("output", ""), receipt
-print("PASS: Pyodide and all host checks passed; screen.capture returned no frame without user authorization")
+assert "Screen OCR unavailable: No user-authorized screen frame is available." in receipt.get("output", ""), receipt
+assert "Vision OCR in-memory fixture recognized expected phrase: True" in receipt.get("output", ""), receipt
+print("PASS: Pyodide checks passed; capture and OCR reject unauthorized frames, and local Vision recognized the ephemeral in-memory fixture")
 PY

@@ -117,7 +117,7 @@ final class PokiHost: NSObject, WKScriptMessageHandlerWithReply {
                 replyHandler(["error": "CI script is only available in the CI launch mode"], nil)
                 return
             }
-            replyHandler(bundledSample(), nil)
+            replyHandler(bundledCISample(), nil)
 
         case "save_script":
             guard let source = payload["source"] as? String,
@@ -153,6 +153,52 @@ final class PokiHost: NSObject, WKScriptMessageHandlerWithReply {
                 "width": frame.width,
                 "height": frame.height
             ], nil)
+
+        case "screen_recognize_text":
+            guard let frame = capturedFrameStore.snapshot() else {
+                replyHandler([
+                    "available": false,
+                    "message": "No user-authorized screen frame is available. Start sharing from the native POC controls, confirm Apple's full-display picker, switch to another app briefly, then return and call screen.recognize_text()."
+                ], nil)
+                return
+            }
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    let lines = try LocalScreenOCR.recognize(jpegData: frame.jpegData)
+                    DispatchQueue.main.async {
+                        replyHandler(["available": true, "lines": lines], nil)
+                    }
+                } catch {
+                    DispatchQueue.main.async {
+                        replyHandler(["error": "On-device text recognition failed: \(error.localizedDescription)"], nil)
+                    }
+                }
+            }
+
+        case "ci_ocr_fixture":
+            guard isCI else {
+                replyHandler(["error": "The in-memory OCR fixture is only available in CI launch mode"], nil)
+                return
+            }
+            let fixture: Data
+            do {
+                fixture = try LocalScreenOCR.makeInMemoryTestJPEG()
+            } catch {
+                replyHandler(["error": error.localizedDescription], nil)
+                return
+            }
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    let lines = try LocalScreenOCR.recognize(jpegData: fixture)
+                    DispatchQueue.main.async {
+                        replyHandler(["lines": lines], nil)
+                    }
+                } catch {
+                    DispatchQueue.main.async {
+                        replyHandler(["error": "In-memory Vision OCR fixture failed: \(error.localizedDescription)"], nil)
+                    }
+                }
+            }
 
         case "echo":
             let text = payload["message"] as? String ?? ""
@@ -200,6 +246,14 @@ final class PokiHost: NSObject, WKScriptMessageHandlerWithReply {
         guard let url = Bundle.main.url(forResource: "sample", withExtension: "py", subdirectory: "Web"),
               let source = try? String(contentsOf: url, encoding: .utf8) else {
             return "print('Sample script is missing from this build')"
+        }
+        return source
+    }
+
+    private func bundledCISample() -> String {
+        guard let url = Bundle.main.url(forResource: "ci_sample", withExtension: "py", subdirectory: "Web"),
+              let source = try? String(contentsOf: url, encoding: .utf8) else {
+            return "print('CI sample script is missing from this build')"
         }
         return source
     }

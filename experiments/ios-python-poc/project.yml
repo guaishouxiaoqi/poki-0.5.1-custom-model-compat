@@ -30,7 +30,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         NSScreenCaptureUsageDescription: >-
-          Screen frames are captured only after you start sharing and confirm Apple's full-display picker. The POC samples at most one frame per second while it is in the background; the latest frame stays in device memory for local Python access and is not sent over a network or saved persistently. No audio is captured.
+          Screen frames are captured only after you start sharing and confirm Apple's full-display picker. The POC samples at most one frame per second while it is in the background; the latest frame stays in device memory for local Python access or on-device Vision text recognition, and is not sent over a network or saved persistently. No audio is captured.
         UIBackgroundModes:
           - screen-capture
         UILaunchScreen: {}

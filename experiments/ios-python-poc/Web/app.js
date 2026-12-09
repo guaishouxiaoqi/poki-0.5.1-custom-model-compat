@@ -128,6 +128,8 @@ function installPythonHostModule(runtime) {
   });
   runtime.registerJsModule("screen_host", {
     capture: async () => JSON.stringify(await callNative("screen_capture")),
+    recognize_text: async () => JSON.stringify(await callNative("screen_recognize_text")),
+    ci_ocr_fixture: async () => JSON.stringify(await callNative("ci_ocr_fixture")),
   });
   runtime.FS.writeFile(
     "/home/pyodide/poki.py",
@@ -148,7 +150,7 @@ function installPythonHostModule(runtime) {
     [
       "import base64",
       "import json",
-      "from screen_host import capture as _capture",
+      "from screen_host import capture as _capture, recognize_text as _recognize_text, ci_ocr_fixture as _run_ci_ocr_fixture",
       "async def capture():",
       "    result = json.loads(await _capture())",
       "    if not result.get('available'):",
@@ -166,6 +168,20 @@ function installPythonHostModule(runtime) {
       "    if not image:",
       "        raise RuntimeError('The host returned an empty screen frame.')",
       "    return {'image': image, 'width': width, 'height': height, 'mime_type': 'image/jpeg'}",
+      "async def recognize_text():",
+      "    result = json.loads(await _recognize_text())",
+      "    if not result.get('available'):",
+      "        raise RuntimeError(result.get('message', 'No user-authorized screen frame is available.'))",
+      "    lines = result.get('lines')",
+      "    if not isinstance(lines, list) or not all(isinstance(line, str) for line in lines):",
+      "        raise RuntimeError('The host returned invalid OCR text.')",
+      "    return lines",
+      "async def _ci_ocr_fixture():",
+      "    result = json.loads(await _run_ci_ocr_fixture())",
+      "    lines = result.get('lines')",
+      "    if not isinstance(lines, list) or not all(isinstance(line, str) for line in lines):",
+      "        raise RuntimeError('The host returned an invalid in-memory OCR fixture result.')",
+      "    return lines",
       "",
     ].join("\n"),
   );
@@ -252,6 +268,8 @@ async function runScript({ ci = false } = {}) {
       && hostChecks.echo === true
       && hostChecks.log === true
       && hostChecks.screen_capture === true
+      && hostChecks.screen_ocr_no_frame === true
+      && hostChecks.vision_ocr_fixture === true
       && outputText.includes("Host echo: POKI_ECHO_OK");
     await reportCI({
       ok: succeeded && runtimeVersion.startsWith("3.13.") && hostRoundTrip,
