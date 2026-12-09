@@ -14,7 +14,7 @@ enum LocalScreenOCR {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
-        try request.setRecognitionLanguages(["zh-Hans", "en-US"])
+        request.recognitionLanguages = ["zh-Hans", "en-US"]
 
         let handler = VNImageRequestHandler(cgImage: image, orientation: .up)
         try handler.perform([request])
