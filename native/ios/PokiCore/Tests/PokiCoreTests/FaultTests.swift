@@ -194,6 +194,22 @@ final class FaultTests: XCTestCase {
         return (answer, facts.error)
     }
 
+    func testBlankTextInputsAreListedOnlyWhenExplicitlyIncluded() {
+        let screen = ScreenSize(width: 390, height: 844)
+        let search = Element(type: "SearchField", label: nil, value: nil, identifier: nil,
+                             frame: Rect(x: 12, y: 90, width: 366, height: 40), depth: 1)
+        let field = Element(type: "TextField", label: nil, value: nil, identifier: nil,
+                            frame: Rect(x: 12, y: 150, width: 366, height: 40), depth: 1)
+        let secure = Element(type: "SecureTextField", label: nil, value: nil, identifier: nil,
+                             frame: Rect(x: 12, y: 210, width: 366, height: 40), depth: 1)
+        XCTAssertTrue(listable([search, field, secure], screen).isEmpty)
+        XCTAssertEqual(listable([search, field, secure], screen, includeEmptyTextInputs: true).map(\.type),
+                       ["SearchField", "TextField"])
+        XCTAssertEqual(listable([search, search], screen).count, 1, "the default listing keeps its existing duplicate suppression")
+        XCTAssertEqual(listable([search, search], screen, includeEmptyTextInputs: true).count, 2,
+                       "the Taobao strict-uniqueness path must see both accessibility nodes")
+    }
+
     func testAnEmptySearchFieldShowingItsPlaceholderIsTypedIntoAgain() async {
         let (core, wda, _) = makeCore()
         let field = Field()

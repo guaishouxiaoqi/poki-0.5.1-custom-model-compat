@@ -15,16 +15,51 @@ enum TaobaoReadOnlySearchPlan {
 
     static func searchFieldReference(bundleID: String, elements: [Int: Element]) -> Int? {
         guard bundleID == Self.bundleID else { return nil }
-        let fields = elements.filter { pair in pair.value.enabled && isSearchField(pair.value) }
+        let fields = elements.filter { pair in
+            !pair.value.fromPicture && pair.value.enabled && isSearchField(pair.value)
+        }
         guard fields.count == 1 else { return nil }
         return fields.first?.key
     }
 
+    /// A bounded diagnostic that never writes the field's actual value, which may contain a prior query.
+    /// SearchField is a strong role signal; TextField needs an explicit search hint in its label,
+    /// identifier, or accessible value (the in-process snapshot exposes an empty field's placeholder there).
+    static func searchFieldDiagnostics(elements: [Int: Element]) -> String {
+        let ordered = elements.sorted { $0.key < $1.key }
+        let textInputs = ordered.filter { !$0.value.fromPicture && isTextInput($0.value) }
+        let eligible = textInputs.filter { $0.value.enabled && isSearchField($0.value) }
+        let searchLikeControls = ordered.filter { pair in
+            !pair.value.fromPicture && !isTextInput(pair.value) && hasSearchHint(pair.value.label, pair.value.identifier, pair.value.value)
+        }
+        let fieldSummary = textInputs.prefix(8).map { pair in
+            let element = pair.value
+            return "\(pair.key):\(element.type) enabled=\(element.enabled) match=\(element.enabled && isSearchField(element)) " +
+                "labelHint=\(hasSearchHint(element.label)) idHint=\(hasSearchHint(element.identifier)) " +
+                "valueHint=\(hasSearchHint(element.value)) frame=\(frameSummary(element))"
+        }.joined(separator: "; ")
+        let controlSummary = searchLikeControls.prefix(8).map { pair in
+            let element = pair.value
+            return "\(pair.key):\(element.type) enabled=\(element.enabled) " +
+                "labelHint=\(hasSearchHint(element.label)) idHint=\(hasSearchHint(element.identifier)) " +
+                "valueHint=\(hasSearchHint(element.value)) frame=\(frameSummary(element))"
+        }.joined(separator: "; ")
+        let moreFields = textInputs.count > 8 ? "; +\(textInputs.count - 8) more" : ""
+        let moreControls = searchLikeControls.count > 8 ? "; +\(searchLikeControls.count - 8) more" : ""
+        let pictureTextCount = ordered.filter { $0.value.fromPicture }.count
+        return "tree=\(elements.count), eligibleSearchFields=\(eligible.count), textInputs=\(textInputs.count) " +
+            "[\(fieldSummary)\(moreFields)], searchLikeNonFields=\(searchLikeControls.count) " +
+            "[\(controlSummary)\(moreControls)], pictureText=\(pictureTextCount)"
+    }
+
+    /// After typing, the placeholder may be replaced by the query. Verify one unique enabled text input
+    /// contains exactly that query; the query was sent only after the original search field was unique.
     static func confirmsTypedQuery(_ query: String, bundleID: String, elements: [Int: Element]) -> Bool {
         guard bundleID == Self.bundleID, let expected = validatedQuery(query) else { return false }
-        let fields = elements.values.filter { element in
-            guard element.enabled, isSearchField(element), let value = element.value else { return false }
-            return value.trimmingCharacters(in: .whitespacesAndNewlines) == expected
+        let fields = elements.filter { pair in
+            let element = pair.value
+            return !element.fromPicture && element.enabled && isTextInput(element) &&
+                element.value?.trimmingCharacters(in: .whitespacesAndNewlines) == expected
         }
         return fields.count == 1
     }
@@ -43,11 +78,29 @@ enum TaobaoReadOnlySearchPlan {
         encode(["key": "return"], intent: "Submit the verified Taobao search query.")
     }
 
+    private static func isTextInput(_ element: Element) -> Bool {
+        element.type == "SearchField" || element.type == "TextField"
+    }
+
     private static func isSearchField(_ element: Element) -> Bool {
         if element.type == "SearchField" { return true }
         guard element.type == "TextField" else { return false }
-        let text = ([element.label ?? "", element.identifier ?? ""]).joined(separator: " ").lowercased()
-        return text.contains("search") || text.contains("搜")
+        return hasSearchHint(element.label) || hasSearchHint(element.identifier) || hasSearchHint(element.value)
+    }
+
+    private static func hasSearchHint(_ value: String?) -> Bool {
+        guard let value, !value.isEmpty else { return false }
+        let text = value.lowercased()
+        return text.contains("search") || text.contains("搜索") || text.contains("搜") || text.contains("查找")
+    }
+
+    private static func hasSearchHint(_ first: String?, _ second: String?, _ third: String?) -> Bool {
+        hasSearchHint(first) || hasSearchHint(second) || hasSearchHint(third)
+    }
+
+    private static func frameSummary(_ element: Element) -> String {
+        let frame = element.frame
+        return "[\(Int(frame.x.rounded())),\(Int(frame.y.rounded())),\(Int(frame.width.rounded())),\(Int(frame.height.rounded()))]"
     }
 
     private static func encode(_ action: [String: Any], intent: String) -> String? {

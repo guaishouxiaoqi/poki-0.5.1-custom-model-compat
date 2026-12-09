@@ -205,19 +205,23 @@ func flattenXML(_ data: Data) -> (elements: [Element], root: (label: String?, na
     return (walker.out, walker.root)
 }
 
-func listable(_ elements: [Element], _ size: ScreenSize, includeUnlabeledImages: Bool = false) -> [Element] {
+func listable(_ elements: [Element], _ size: ScreenSize, includeUnlabeledImages: Bool = false,
+              includeEmptyTextInputs: Bool = false) -> [Element] {
     // The same element twice (an app that mirrors a control into a second accessibility element at
-    // the same place with the same text, seen in WeChat) is listed once.
+    // the same place with the same text, seen in WeChat) is listed once, except strict text-input reads
+    // preserve duplicates so their caller can reject an ambiguous target.
     var seen = Set<String>()
     return elements.filter { e in
         let key = "\(e.type)|\(e.text)|\(Int(e.frame.x))|\(Int(e.frame.y))|\(Int(e.frame.width))|\(Int(e.frame.height))"
-        guard seen.insert(key).inserted else { return false }
+        let preserveTextInputDuplicate = includeEmptyTextInputs && ["SearchField", "TextField"].contains(e.type)
+        guard seen.insert(key).inserted || preserveTextInputDuplicate else { return false }
         // A web view is listed even with nothing in it: its page is what the model is after, and
         // WebKit's parts reach the tree late, or not at all under a reduced depth (seen in the gym:
         // three looks at a WKWebView listed the nav bar and nothing of the page). Listed as
         // [collapsed], its text is read from the picture.
         let image = includeUnlabeledImages && e.type == "Image" && e.frame.width >= 44 && e.frame.height >= 44
-        guard !e.text.isEmpty || image || (e.type == "WebView" && e.frame.height >= 40) else { return false }
+        let emptyTextInput = includeEmptyTextInputs && ["SearchField", "TextField"].contains(e.type)
+        guard !e.text.isEmpty || image || emptyTextInput || (e.type == "WebView" && e.frame.height >= 40) else { return false }
         let f = e.frame
         guard f.x + f.width > 0 && f.y + f.height > 0 && f.x < size.width && f.y < size.height else { return false }
         // The Dynamic Island (and Poki's Live Activity in it) is never listed: a tap there opens Poki.

@@ -313,7 +313,11 @@ final class Computer: @unchecked Sendable {
         lastPNG = reading.png ?? lastPNG
 
         // Whether the screen changed since the read before (the one the model saw last).
-        let visible = listable(reading.elements, screen, includeUnlabeledImages: selectedPane != nil)
+        // The Taobao probe needs blank accessible fields to remain numbered; it still requires a unique
+        // SearchField or a semantic TextField hint before it can send any input.
+        let taobaoFullRead = full && reading.foreground?.bundleID == "com.taobao.taobao4iphone"
+        let visible = listable(reading.elements, screen, includeUnlabeledImages: selectedPane != nil,
+                               includeEmptyTextInputs: taobaoFullRead)
         let tree = visible.map { "\($0.key)\($0.stateMark)@\($0.frame.described)" }.joined(separator: "\n")
         let picture = reading.png.map { PictureSketch(png: $0) }
         let pictureMoved = picture.flatMap { now in lastPicture.map { now.differs(from: $0) } } ?? false

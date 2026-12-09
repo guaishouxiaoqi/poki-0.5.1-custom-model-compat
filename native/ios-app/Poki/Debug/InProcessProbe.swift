@@ -245,12 +245,40 @@ final class InProcessProbe: ObservableObject {
                  ["step": "taobao_wrong_app", "bundle_id": launch.numberedScreen?.bundleID ?? launch.readApp ?? ""])
             return
         }
-        guard let searchRef = TaobaoReadOnlySearchPlan.searchFieldReference(bundleID: initial.bundleID, elements: initial.elements) else {
-            note("Taobao search stopped: no unique accessible search field was found; no text was entered",
-                 ["step": "taobao_search_field_missing", "elements": initial.elements.count])
+        var searchScreen = initial
+        var searchRef = TaobaoReadOnlySearchPlan.searchFieldReference(bundleID: searchScreen.bundleID, elements: searchScreen.elements)
+        var treeChecks = 1
+        var lastTreeIssue: String?
+        // Taobao may still be replacing its launch screen. Re-read only; never tap a guessed control.
+        for _ in 0..<3 where searchRef == nil {
+            try? await Task.sleep(for: .milliseconds(700))
+            let refreshed = await model.phoneToolWithPicture("look", arguments: "{\"full\":true}")
+            treeChecks += 1
+            let observedBundle = refreshed.numberedScreen?.bundleID ?? refreshed.readApp
+            if let observedBundle, observedBundle != TaobaoReadOnlySearchPlan.bundleID {
+                note("Taobao search stopped: the current app is no longer confirmed as Taobao; no text was entered",
+                     ["step": "taobao_wrong_app", "bundle_id": observedBundle, "checks": treeChecks])
+                return
+            }
+            guard !refreshed.isError, let current = refreshed.numberedScreen,
+                  current.bundleID == TaobaoReadOnlySearchPlan.bundleID else {
+                lastTreeIssue = refreshed.isError ? "read returned an error" : "no numbered Taobao accessibility tree"
+                continue
+            }
+            searchScreen = current
+            searchRef = TaobaoReadOnlySearchPlan.searchFieldReference(bundleID: current.bundleID, elements: current.elements)
+            lastTreeIssue = nil
+        }
+        guard let searchRef else {
+            let diagnostics = TaobaoReadOnlySearchPlan.searchFieldDiagnostics(elements: searchScreen.elements)
+            let treeIssue = lastTreeIssue.map { "; last read: \($0)" } ?? ""
+            note("Taobao search stopped: no unique accessible search field was found; no text was entered (\(diagnostics); tree checks=\(treeChecks)\(treeIssue))",
+                 ["step": "taobao_search_field_missing", "elements": searchScreen.elements.count,
+                  "checks": treeChecks, "diagnostics": diagnostics, "tree_issue": lastTreeIssue ?? ""])
             return
         }
-        note("Taobao search field identified as element \(searchRef)", ["step": "taobao_search_field", "ref": searchRef])
+        note("Taobao search field identified as element \(searchRef) after \(treeChecks) tree check(s)",
+             ["step": "taobao_search_field", "ref": searchRef, "checks": treeChecks])
 
         guard let typeArguments = TaobaoReadOnlySearchPlan.typeArguments(query: query, searchFieldRef: searchRef) else {
             note("Taobao search stopped: could not encode the typing action", ["step": "taobao_type_encode_failed"])
