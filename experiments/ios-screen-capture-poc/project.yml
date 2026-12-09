@@ -22,13 +22,24 @@ targets:
       - path: Sources
     info:
       path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Screen Capture POC
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        NSScreenCaptureUsageDescription: >-
+          This proof of concept shows one screen frame per second while the app is in the background, only after you choose to share the display. Frames stay in memory on this device; it does not capture audio or send frames anywhere.
+        UIBackgroundModes:
+          - screen-capture
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: nz.zheha.screencapturepoc
         CODE_SIGN_STYLE: Manual
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
-        INFOPLIST_KEY_NSScreenCaptureUsageDescription: "This proof of concept shows one screen frame per second while the app is in the background, only after you choose to share the display. Frames stay in memory on this device; it does not capture audio or send frames anywhere."
+        GENERATE_INFOPLIST_FILE: NO
 schemes:
   ScreenCapturePOC:
     build:
