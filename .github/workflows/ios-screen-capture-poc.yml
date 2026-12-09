@@ -1,0 +1,30 @@
+name: iOS Screen Capture POC
+on:
+  push:
+    branches:
+      - poc/ios-screen-capture-poc
+    paths:
+      - experiments/ios-screen-capture-poc/**
+      - .github/workflows/ios-screen-capture-poc.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  device-unsigned:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen if needed
+        run: command -v xcodegen || brew install xcodegen
+      - name: Build standard unsigned iPhone/iPad IPA
+        run: experiments/ios-screen-capture-poc/scripts/build.sh
+      - name: Upload unsigned IPA and build evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screen-capture-poc-unsigned
+          path: |
+            experiments/ios-screen-capture-poc/out/ScreenCapturePOC-unsigned.ipa
+            experiments/ios-screen-capture-poc/out/SHA256SUMS
+            experiments/ios-screen-capture-poc/build/xcodebuild-device.log
+          if-no-files-found: error

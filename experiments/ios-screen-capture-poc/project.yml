@@ -1,0 +1,46 @@
+name: ScreenCapturePOC
+options:
+  bundleIdPrefix: nz.zheha.screencapturepoc
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    PRODUCT_BUNDLE_IDENTIFIER: nz.zheha.screencapturepoc
+    PRODUCT_NAME: ScreenCapturePOC
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  ScreenCapturePOC:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    info:
+      properties:
+        CFBundleDisplayName: Screen Capture POC
+        CFBundleDevelopmentRegion: en
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIBackgroundModes:
+          - screen-capture
+        NSScreenCaptureUsageDescription: "This proof of concept shows one screen frame per second while the app is in the background, only after you choose to share the display. Frames stay in memory on this device; it does not capture audio or send frames anywhere."
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nz.zheha.screencapturepoc
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+schemes:
+  ScreenCapturePOC:
+    build:
+      targets:
+        ScreenCapturePOC: all
+    run:
+      config: Debug
