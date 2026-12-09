@@ -81,8 +81,6 @@ final class ScreenCaptureManager: NSObject, ObservableObject, SCContentSharingPi
 
         let configuration = SCStreamConfiguration()
         configuration.capturesAudio = false
-        configuration.showsCursor = false
-        configuration.minimumFrameInterval = CMTime(value: 1, timescale: 1)
 
         let output = ScreenSampleOutput { [weak self] data, width, height in
             Task { @MainActor [weak self] in
