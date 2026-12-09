@@ -84,11 +84,13 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
 
 final class PokiHost: NSObject, WKScriptMessageHandlerWithReply {
     private let isCI: Bool
+    private let capturedFrameStore: CapturedFrameStore
     private let scriptKey = "pokiPythonPOC.userScript.v1"
     private let maxScriptCharacters = 20_000
 
-    init(isCI: Bool) {
+    init(isCI: Bool, capturedFrameStore: CapturedFrameStore) {
         self.isCI = isCI
+        self.capturedFrameStore = capturedFrameStore
         NSLog("[PokiPythonPOC] host initialized, ci=\(isCI)")
     }
 
@@ -130,10 +132,26 @@ final class PokiHost: NSObject, WKScriptMessageHandlerWithReply {
             let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
             replyHandler([
                 "host": "Poki Python POC",
-                "apiVersion": 1,
+                "apiVersion": 2,
                 "mode": "isolated-poc",
                 "appVersion": version,
                 "iosVersion": UIDevice.current.systemVersion
+            ], nil)
+
+        case "screen_capture":
+            guard let frame = capturedFrameStore.snapshot() else {
+                replyHandler([
+                    "available": false,
+                    "message": "No user-authorized screen frame is available. Start sharing from the native POC controls, confirm Apple's full-display picker, switch to another app briefly, then return."
+                ], nil)
+                return
+            }
+            replyHandler([
+                "available": true,
+                "imageBase64": frame.jpegData.base64EncodedString(),
+                "mimeType": "image/jpeg",
+                "width": frame.width,
+                "height": frame.height
             ], nil)
 
         case "echo":

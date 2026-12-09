@@ -126,6 +126,9 @@ function installPythonHostModule(runtime) {
     echo: async (message) => JSON.stringify(await callNative("echo", { message: String(message) })),
     log: async (message) => JSON.stringify(await callNative("log", { message: String(message) })),
   });
+  runtime.registerJsModule("screen_host", {
+    capture: async () => JSON.stringify(await callNative("screen_capture")),
+  });
   runtime.FS.writeFile(
     "/home/pyodide/poki.py",
     [
@@ -137,6 +140,32 @@ function installPythonHostModule(runtime) {
       "    return json.loads(await _echo(str(message)))",
       "async def log(message):",
       "    return json.loads(await _log(str(message)))",
+      "",
+    ].join("\n"),
+  );
+  runtime.FS.writeFile(
+    "/home/pyodide/screen.py",
+    [
+      "import base64",
+      "import json",
+      "from screen_host import capture as _capture",
+      "async def capture():",
+      "    result = json.loads(await _capture())",
+      "    if not result.get('available'):",
+      "        raise RuntimeError(result.get('message', 'No user-authorized screen frame is available.'))",
+      "    encoded = result.get('imageBase64')",
+      "    if not isinstance(encoded, str) or result.get('mimeType') != 'image/jpeg':",
+      "        raise RuntimeError('The host returned an invalid screen frame.')",
+      "    width, height = int(result.get('width', 0)), int(result.get('height', 0))",
+      "    if width <= 0 or height <= 0:",
+      "        raise RuntimeError('The host returned invalid screen dimensions.')",
+      "    try:",
+      "        image = base64.b64decode(encoded, validate=True)",
+      "    except Exception as exc:",
+      "        raise RuntimeError('The host returned invalid JPEG data.') from exc",
+      "    if not image:",
+      "        raise RuntimeError('The host returned an empty screen frame.')",
+      "    return {'image': image, 'width': width, 'height': height, 'mime_type': 'image/jpeg'}",
       "",
     ].join("\n"),
   );
@@ -222,6 +251,7 @@ async function runScript({ ci = false } = {}) {
     const hostRoundTrip = hostChecks.get_info === true
       && hostChecks.echo === true
       && hostChecks.log === true
+      && hostChecks.screen_capture === true
       && outputText.includes("Host echo: POKI_ECHO_OK");
     await reportCI({
       ok: succeeded && runtimeVersion.startsWith("3.13.") && hostRoundTrip,

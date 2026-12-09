@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - poc/pyodide-ios-standalone
+      - poc/ios-screen-capture-poc
     paths:
       - experiments/ios-python-poc/**
       - .github/workflows/ios-pyodide-poc.yml

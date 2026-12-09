@@ -46,7 +46,8 @@ assert receipt.get("ok") is True, receipt
 assert receipt.get("platform") == "ios", receipt
 assert receipt.get("runtime", "").startswith("3.13."), receipt
 assert receipt.get("hostRoundTrip") is True, receipt
-assert receipt.get("hostChecks") == {"echo": True, "get_info": True, "log": True}, receipt
+assert receipt.get("hostChecks") == {"echo": True, "get_info": True, "log": True, "screen_capture": True}, receipt
 assert "Host echo: POKI_ECHO_OK" in receipt.get("output", ""), receipt
-print("PASS: Pyodide executed the editable demo and all three Swift host APIs passed")
+assert "Screen capture unavailable: No user-authorized screen frame is available." in receipt.get("output", ""), receipt
+print("PASS: Pyodide and all host checks passed; screen.capture returned no frame without user authorization")
 PY

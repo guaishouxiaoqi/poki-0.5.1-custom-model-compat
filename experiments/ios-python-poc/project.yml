@@ -12,10 +12,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
-    GENERATE_INFOPLIST_FILE: YES
-    INFOPLIST_KEY_CFBundleDisplayName: "Poki Python POC"
-    INFOPLIST_KEY_UILaunchScreen_Generation: YES
-    INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+    GENERATE_INFOPLIST_FILE: NO
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 targets:
   PokiPythonPOC:
@@ -26,6 +23,19 @@ targets:
       - path: Web
         type: folder
         buildPhase: resources
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Poki Python POC
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        NSScreenCaptureUsageDescription: >-
+          Screen frames are captured only after you start sharing and confirm Apple's full-display picker. The POC samples at most one frame per second while it is in the background; the latest frame stays in device memory for local Python access and is not sent over a network or saved persistently. No audio is captured.
+        UIBackgroundModes:
+          - screen-capture
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: nz.zheha.poki.pythonpoc

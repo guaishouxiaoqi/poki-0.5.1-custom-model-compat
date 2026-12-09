@@ -14,7 +14,7 @@
   <main>
     <section class="intro">
       <h1>独立 Python 脚本 POC</h1>
-      <p>脚本在本机 Pyodide/WebAssembly 中运行。示例宿主接口仅有 <code>get_info</code>、<code>echo</code>、<code>log</code>，目前不连接 Poki 生产能力。</p>
+      <p>脚本在本机 Pyodide/WebAssembly 中运行。除 <code>get_info</code>、<code>echo</code>、<code>log</code> 外，<code>screen.capture()</code> 只可读取已由你在系统窗口授权的最近一帧；无 OCR、触摸控制或 Poki 生产能力。</p>
     </section>
 
     <div class="toolbar">
@@ -31,7 +31,7 @@
       <button id="clear" class="subtle" type="button">清空</button>
     </div>
     <pre id="output" aria-live="polite">等待运行。</pre>
-    <p class="footnote">POC 提示：脚本可访问 WebAssembly 的标准库；尚未提供 pip、系统自动化、文件/网络权限或真实 Poki API。</p>
+    <p class="footnote">POC 提示：画面只在用户授权后按需读取，保留在内存中，不录音、不上传或持久保存。脚本可访问 WebAssembly 标准库；没有 pip、OCR、点击、系统自动化或真实 Poki API。</p>
   </main>
 </body>
 </html>
