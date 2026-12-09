@@ -34,12 +34,24 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
         do {
             let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
             NSLog("[PokiPythonPOC] resource loaded: \(fileURL.lastPathComponent), bytes=\(data.count)")
-            let response = URLResponse(
+            let mimeType = Self.mimeType(for: fileURL.pathExtension)
+            var headers = [
+                "Content-Type": mimeType,
+                "Content-Length": String(data.count),
+                "Access-Control-Allow-Origin": "*",
+                "Cache-Control": "no-store"
+            ]
+            if let encoding = Self.textEncoding(for: fileURL.pathExtension) {
+                headers["Content-Type"] = "\(mimeType); charset=\(encoding)"
+            }
+            guard let response = HTTPURLResponse(
                 url: url,
-                mimeType: Self.mimeType(for: fileURL.pathExtension),
-                expectedContentLength: data.count,
-                textEncodingName: Self.textEncoding(for: fileURL.pathExtension)
-            )
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: headers
+            ) else {
+                throw URLError(.badServerResponse)
+            }
             urlSchemeTask.didReceive(response)
             urlSchemeTask.didReceive(data)
             urlSchemeTask.didFinish()
