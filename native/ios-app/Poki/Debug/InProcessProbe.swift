@@ -35,6 +35,7 @@ final class InProcessProbe: ObservableObject {
     @Published var x = "201"
     @Published var y = "437"
     @Published var delay = "8"
+    @Published var taobaoQuery = ""
     weak var field: UITextField?
 
     let queue = DispatchQueue(label: "poki.inprocess.probe", qos: .userInitiated)
@@ -211,6 +212,77 @@ final class InProcessProbe: ObservableObject {
         let home = await call("look at Home", "look", "{}")
         let front = await withCheckedContinuation { (c: CheckedContinuation<[String: Any], Never>) in queue.async { c.resume(returning: PKInProcess.shared().frontApp()) } }
         note("after Home the front app is \(front["bundleId"] as? String ?? "?")", ["step": "home_seen", "bundle": front["bundleId"] as? String ?? "", "look_mentions_home": home.lowercased().contains("springboard") || home.contains("Home")])
+    }
+
+    /// Runs one explicitly read-only Taobao search through PokiCore's existing in-process XCTest path.
+    /// It opens Taobao, targets one accessible search field, verifies the typed query, submits Return,
+    /// then leaves the current Taobao screen open for manual inspection. It never opens a product or invokes cart/purchase actions.
+    func taobaoReadOnlySearch(model: AppModel) async {
+        guard begin("read-only Taobao search") else { return }
+        defer { end() }
+        guard let query = TaobaoReadOnlySearchPlan.validatedQuery(taobaoQuery) else {
+            note("Taobao search stopped: enter a one-line query of 1–100 characters", ["step": "taobao_query_invalid"])
+            return
+        }
+        note("Taobao read-only search started", ["step": "taobao_begin"])
+        guard await prepare() else { return }
+        model.inProcessReadyForProbe()
+        let background = UIApplication.shared.beginBackgroundTask(withName: "Taobao read-only search")
+        defer { UIApplication.shared.endBackgroundTask(background) }
+
+        guard let launchArguments = TaobaoReadOnlySearchPlan.launchArguments() else {
+            note("Taobao search stopped: could not encode the launch action", ["step": "taobao_launch_encode_failed"])
+            return
+        }
+        let launch = await model.phoneToolWithPicture("do", arguments: launchArguments)
+        guard !launch.isError else {
+            note("Taobao search stopped: launch failed: \(String(launch.text.prefix(300)))",
+                 ["step": "taobao_launch_failed", "error": launch.text])
+            return
+        }
+        guard let initial = launch.numberedScreen, initial.bundleID == TaobaoReadOnlySearchPlan.bundleID else {
+            note("Taobao search stopped: the launched screen was not confirmed as Taobao",
+                 ["step": "taobao_wrong_app", "bundle_id": launch.numberedScreen?.bundleID ?? launch.readApp ?? ""])
+            return
+        }
+        guard let searchRef = TaobaoReadOnlySearchPlan.searchFieldReference(bundleID: initial.bundleID, elements: initial.elements) else {
+            note("Taobao search stopped: no unique accessible search field was found; no text was entered",
+                 ["step": "taobao_search_field_missing", "elements": initial.elements.count])
+            return
+        }
+        note("Taobao search field identified as element \(searchRef)", ["step": "taobao_search_field", "ref": searchRef])
+
+        guard let typeArguments = TaobaoReadOnlySearchPlan.typeArguments(query: query, searchFieldRef: searchRef) else {
+            note("Taobao search stopped: could not encode the typing action", ["step": "taobao_type_encode_failed"])
+            return
+        }
+        let typed = await model.phoneToolWithPicture("do", arguments: typeArguments)
+        guard !typed.isError,
+              let typedScreen = typed.numberedScreen,
+              typedScreen.bundleID == TaobaoReadOnlySearchPlan.bundleID,
+              TaobaoReadOnlySearchPlan.confirmsTypedQuery(query, bundleID: typedScreen.bundleID, elements: typedScreen.elements) else {
+            note("Taobao search stopped: the query was not verified in the Taobao search field; Return was not sent",
+                 ["step": "taobao_type_unverified", "error": typed.isError, "bundle_id": typed.numberedScreen?.bundleID ?? typed.readApp ?? ""])
+            return
+        }
+        note("Taobao search field contains the requested query; submitting the search", ["step": "taobao_type_verified"])
+
+        guard let submitArguments = TaobaoReadOnlySearchPlan.submitArguments() else {
+            note("Taobao search stopped: could not encode the Return action", ["step": "taobao_submit_encode_failed"])
+            return
+        }
+        let results = await model.phoneToolWithPicture("do", arguments: submitArguments)
+        let resultBundle = results.numberedScreen?.bundleID ?? results.readApp ?? ""
+        let outcome: String
+        if results.isError {
+            outcome = "Taobao search was submitted, but reading the current screen failed"
+        } else if resultBundle == TaobaoReadOnlySearchPlan.bundleID {
+            outcome = "Taobao search submitted; the current Taobao screen is left open for manual inspection"
+        } else {
+            outcome = "Search submitted, but the current screen could not be confirmed as Taobao; inspect manually and stop"
+        }
+        note(outcome, ["step": "taobao_results", "error": results.isError, "bundle_id": resultBundle,
+                       "elements": results.numberedScreen?.elements.count ?? 0])
     }
 
     /// On a Duo, put an empty test note and Settings › General side by side after preparing.
@@ -945,6 +1017,16 @@ struct InProcessSection: View {
                 Button("Later") { Task { await probe.later() } }.buttonStyle(.borderless).disabled(probe.running)
             }
             .monospacedDigit()
+            HStack {
+                TextField("Taobao search query", text: $probe.taobaoQuery)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Read-only search") { Task { await probe.taobaoReadOnlySearch(model: model) } }
+                    .buttonStyle(.borderless)
+                    .disabled(probe.running || TaobaoReadOnlySearchPlan.validatedQuery(probe.taobaoQuery) == nil)
+            }
+            Text("Opens Taobao, searches once, and leaves the current screen open for manual inspection. It does not open products or use the cart, purchase, or payment flows.")
+                .font(.allo(.caption2)).foregroundStyle(.secondary)
             ForEach(probe.lines.indices.reversed(), id: \.self) { i in Text(probe.lines[i]).font(.caption2.monospaced()).textSelection(.enabled) }
         } header: {
             Group {
