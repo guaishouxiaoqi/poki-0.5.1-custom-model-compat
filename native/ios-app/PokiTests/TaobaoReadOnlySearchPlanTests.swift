@@ -65,6 +65,53 @@ final class TaobaoReadOnlySearchPlanTests: XCTestCase {
         XCTAssertFalse(summary.contains("猫粮"))
     }
 
+    func testWideTopRowSearchEntryButtonCanBeOpenedBeforeTyping() throws {
+        let mainSearch = element(type: "Button", label: "搜索商品", value: nil, identifier: "search_entry",
+                                 frame: Rect(x: 73, y: 102, width: 228, height: 37))
+        let imageSearch = element(type: "Button", label: "搜同款", value: nil, identifier: "image_search",
+                                  frame: Rect(x: 339, y: 103, width: 77, height: 34))
+        let elements = [21: mainSearch, 23: imageSearch]
+        XCTAssertNil(TaobaoReadOnlySearchPlan.searchFieldReference(bundleID: TaobaoReadOnlySearchPlan.bundleID, elements: elements))
+        XCTAssertEqual(TaobaoReadOnlySearchPlan.searchEntryButtonReference(bundleID: TaobaoReadOnlySearchPlan.bundleID, elements: elements), 21)
+
+        let tap = try action(from: TaobaoReadOnlySearchPlan.searchEntryTapArguments(buttonRef: 21))
+        XCTAssertEqual(Set(tap.keys), ["tap"])
+        XCTAssertEqual(tap["tap"] as? Int, 21)
+        XCTAssertNil(TaobaoReadOnlySearchPlan.searchEntryTapArguments(buttonRef: 0))
+    }
+
+    func testSearchEntryButtonRequiresAUniqueWideTopRowButtonInTaobao() {
+        let main = element(type: "Button", label: "搜索商品", value: nil, identifier: "search_entry",
+                           frame: Rect(x: 73, y: 102, width: 228, height: 37))
+        let otherMain = element(type: "Button", label: "搜索店铺", value: nil, identifier: "shop_search",
+                                frame: Rect(x: 70, y: 150, width: 220, height: 38))
+        let small = element(type: "Button", label: "搜索", value: nil, identifier: "small_search",
+                            frame: Rect(x: 339, y: 103, width: 77, height: 34))
+        let low = element(type: "Button", label: "搜索", value: nil, identifier: "footer_search",
+                          frame: Rect(x: 60, y: 500, width: 230, height: 38))
+        XCTAssertNil(TaobaoReadOnlySearchPlan.searchEntryButtonReference(bundleID: "com.example.other", elements: [21: main]))
+        XCTAssertNil(TaobaoReadOnlySearchPlan.searchEntryButtonReference(bundleID: TaobaoReadOnlySearchPlan.bundleID, elements: [23: small]))
+        XCTAssertNil(TaobaoReadOnlySearchPlan.searchEntryButtonReference(bundleID: TaobaoReadOnlySearchPlan.bundleID, elements: [24: low]))
+        XCTAssertNil(TaobaoReadOnlySearchPlan.searchEntryButtonReference(bundleID: TaobaoReadOnlySearchPlan.bundleID, elements: [21: main, 22: otherMain]))
+        XCTAssertNil(TaobaoReadOnlySearchPlan.searchEntryButtonReference(bundleID: TaobaoReadOnlySearchPlan.bundleID, elements: [21: element(type: "Button", label: "搜索商品", value: nil, identifier: "search_entry", frame: Rect(x: 73, y: 102, width: 228, height: 37), enabled: false)]))
+
+        var picture = main
+        picture.fromPicture = true
+        XCTAssertNil(TaobaoReadOnlySearchPlan.searchEntryButtonReference(bundleID: TaobaoReadOnlySearchPlan.bundleID, elements: [21: picture]))
+    }
+
+    func testSearchEntryDiagnosticsHideActualButtonLabels() {
+        let main = element(type: "Button", label: "搜索商品", value: nil, identifier: "search_entry",
+                           frame: Rect(x: 73, y: 102, width: 228, height: 37))
+        let small = element(type: "Button", label: "搜同款", value: nil, identifier: "image_search",
+                            frame: Rect(x: 339, y: 103, width: 77, height: 34))
+        let summary = TaobaoReadOnlySearchPlan.searchFieldDiagnostics(elements: [21: main, 23: small])
+        XCTAssertTrue(summary.contains("searchEntryButtons=1"))
+        XCTAssertTrue(summary.contains("21:Button frame=[73,102,228,37]"))
+        XCTAssertFalse(summary.contains("搜索商品"))
+        XCTAssertFalse(summary.contains("搜同款"))
+    }
+
     func testUnlabeledEmptyTextFieldIsDiagnosedButNeverGuessedAsSearch() {
         let field = element(type: "TextField", label: nil, value: nil, identifier: nil)
         XCTAssertNil(TaobaoReadOnlySearchPlan.searchFieldReference(bundleID: TaobaoReadOnlySearchPlan.bundleID, elements: [6: field]))
@@ -84,7 +131,7 @@ final class TaobaoReadOnlySearchPlanTests: XCTestCase {
         XCTAssertFalse(TaobaoReadOnlySearchPlan.confirmsTypedQuery(query, bundleID: TaobaoReadOnlySearchPlan.bundleID, elements: [1: matching, 2: matching]))
     }
 
-    func testActionsAreLimitedToLaunchTypeAndReturnAndQueryIsJSONEncoded() throws {
+    func testActionsAreLimitedToLaunchSearchEntryTypeAndReturnAndQueryIsJSONEncoded() throws {
         let launch = try action(from: TaobaoReadOnlySearchPlan.launchArguments())
         XCTAssertEqual(Set(launch.keys), ["launch"])
         let launchTarget = launch["launch"] as? [String: Any]
@@ -107,6 +154,11 @@ final class TaobaoReadOnlySearchPlanTests: XCTestCase {
     private func element(type: String, label: String?, value: String?, identifier: String?, enabled: Bool = true) -> Element {
         Element(type: type, label: label, value: value, identifier: identifier,
                 frame: Rect(x: 0, y: 0, width: 100, height: 40), depth: 1, enabled: enabled)
+    }
+
+    private func element(type: String, label: String?, value: String?, identifier: String?, frame: Rect, enabled: Bool = true) -> Element {
+        Element(type: type, label: label, value: value, identifier: identifier,
+                frame: frame, depth: 1, enabled: enabled)
     }
 
     private func action(from arguments: String?) throws -> [String: Any] {

@@ -269,6 +269,55 @@ final class InProcessProbe: ObservableObject {
             searchRef = TaobaoReadOnlySearchPlan.searchFieldReference(bundleID: current.bundleID, elements: current.elements)
             lastTreeIssue = nil
         }
+        // Some Taobao home screens expose the main search bar as a wide Button, with a separate
+        // smaller image-search button beside it. Use a fresh tree reference and open only the unique
+        // wide top-row search entry; never type until a unique accessible text input is visible.
+        if searchRef == nil,
+           let entryRef = TaobaoReadOnlySearchPlan.searchEntryButtonReference(bundleID: searchScreen.bundleID, elements: searchScreen.elements) {
+            note("Taobao search entry identified as element \(entryRef); opening the search input only",
+                 ["step": "taobao_search_entry", "ref": entryRef])
+            guard let tapArguments = TaobaoReadOnlySearchPlan.searchEntryTapArguments(buttonRef: entryRef) else {
+                note("Taobao search stopped: could not encode the search-entry tap; no text was entered",
+                     ["step": "taobao_search_entry_encode_failed"])
+                return
+            }
+            let opened = await model.phoneToolWithPicture("do", arguments: tapArguments)
+            treeChecks += 1
+            let observedBundle = opened.numberedScreen?.bundleID ?? opened.readApp
+            if let observedBundle, observedBundle != TaobaoReadOnlySearchPlan.bundleID {
+                note("Taobao search stopped: the search entry did not leave Taobao in front; no text was entered",
+                     ["step": "taobao_wrong_app", "bundle_id": observedBundle, "checks": treeChecks])
+                return
+            }
+            if !opened.isError, let current = opened.numberedScreen,
+               current.bundleID == TaobaoReadOnlySearchPlan.bundleID {
+                searchScreen = current
+                searchRef = TaobaoReadOnlySearchPlan.searchFieldReference(bundleID: current.bundleID, elements: current.elements)
+                lastTreeIssue = nil
+            } else {
+                lastTreeIssue = opened.isError ? "search-entry tap/read returned an error" : "no numbered Taobao tree after opening the search entry"
+            }
+            // Opening the search entry can reveal its text field on the next accessibility read.
+            for _ in 0..<3 where searchRef == nil {
+                try? await Task.sleep(for: .milliseconds(700))
+                let refreshed = await model.phoneToolWithPicture("look", arguments: "{\"full\":true}")
+                treeChecks += 1
+                let observedBundle = refreshed.numberedScreen?.bundleID ?? refreshed.readApp
+                if let observedBundle, observedBundle != TaobaoReadOnlySearchPlan.bundleID {
+                    note("Taobao search stopped: the current app is no longer confirmed as Taobao; no text was entered",
+                         ["step": "taobao_wrong_app", "bundle_id": observedBundle, "checks": treeChecks])
+                    return
+                }
+                guard !refreshed.isError, let current = refreshed.numberedScreen,
+                      current.bundleID == TaobaoReadOnlySearchPlan.bundleID else {
+                    lastTreeIssue = refreshed.isError ? "read returned an error" : "no numbered Taobao accessibility tree"
+                    continue
+                }
+                searchScreen = current
+                searchRef = TaobaoReadOnlySearchPlan.searchFieldReference(bundleID: current.bundleID, elements: current.elements)
+                lastTreeIssue = nil
+            }
+        }
         guard let searchRef else {
             let diagnostics = TaobaoReadOnlySearchPlan.searchFieldDiagnostics(elements: searchScreen.elements)
             let treeIssue = lastTreeIssue.map { "; last read: \($0)" } ?? ""
