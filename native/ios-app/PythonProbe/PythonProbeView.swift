@@ -148,7 +148,7 @@ struct PythonProbeView: View {
         let bridge = PythonProbeHostBridge(model: model, useCIFixtures: isCILaunch)
         DispatchQueue.global(qos: .userInitiated).async {
             let raw = PythonProbeRunner.runScript(source) { name, argumentsJSON in
-                bridge.call(name: String(name), argumentsJSON: String(argumentsJSON))
+                String(bridge.call(name: String(name), argumentsJSON: String(argumentsJSON)))
             }
             let rawData = raw.data(using: .utf8) ?? Data("{\"ok\":false,\"error\":\"Invalid UTF-8 result\"}".utf8)
             var resultObject = (try? JSONSerialization.jsonObject(with: rawData)) as? [String: Any]
