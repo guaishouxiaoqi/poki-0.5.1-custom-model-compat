@@ -255,6 +255,32 @@ final class AppModel {
     /// Poki Runner or Poki's own process, fixed for this launch (Debug tab).
     let automationPath = AutomationPath.current
     private let core: LiveCore
+#if POKI_PYTHON_PROBE
+    /// The experimental Python bridge reuses the same tool path and approvals as the in-app agent.
+    func pythonProbeToolJSON(name: String, arguments: String) async -> String {
+        guard ["look", "do"].contains(name), arguments.utf8.count <= 65_536 else {
+            return #"{"ok":false,"text":"Python host request is invalid or too large.","is_error":true}"#
+        }
+        let answer = await core.callTool(name, arguments: arguments)
+        var textData = Data(answer.text.utf8.prefix(16_000))
+        while String(data: textData, encoding: .utf8) == nil && !textData.isEmpty { textData.removeLast() }
+        let text = String(data: textData, encoding: .utf8) ?? ""
+        let payload: [String: Any] = [
+            "ok": !answer.isError,
+            "tool": name,
+            "text": text,
+            "is_error": answer.isError,
+            "waiting_for_owner": answer.waitingForOwner,
+            "app": answer.readApp ?? "",
+            "truncated": answer.text.utf8.count > textData.count,
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]),
+              let json = String(data: data, encoding: .utf8) else {
+            return #"{"ok":false,"text":"Could not encode the Poki tool response.","is_error":true}"#
+        }
+        return json
+    }
+#endif
     /// Poki Setup's poki-mcp over the USB cable or the same Wi-Fi, beside the relay (issue #609).
     private var localListener: LocalListener?
     private let launcher: RunnerLauncher

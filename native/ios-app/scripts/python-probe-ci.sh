@@ -59,7 +59,7 @@ print((pro or phones)[0]["udid"])' "$(xcrun --sdk iphonesimulator --show-sdk-ver
   test -s "$DATA/Documents/python-probe.json" || { echo 'Probe receipt not produced' >&2; exit 1; }
   cp "$DATA/Documents/python-probe.json" out/python-probe/simulator-receipt.json
   cat out/python-probe/simulator-receipt.json
-  python3 -c 'import json; d=json.load(open("out/python-probe/simulator-receipt.json")); assert d.get("ok") is True, d; assert d.get("foreground") is True, d; assert d.get("platform")=="ios",d; assert d.get("runtime", "").startswith("3.13."),d; assert "sum(1..100)=5050" in d.get("result", ""),d; print("PASS: fixed bundled Python script executed in foreground Poki")'
+  python3 -c 'import json; d=json.load(open("out/python-probe/simulator-receipt.json")); assert d.get("ok") is True, d; assert d.get("foreground") is True, d; assert d.get("platform")=="ios",d; assert d.get("runtime", "").startswith("3.13."),d; assert d.get("hostRoundTrip") is True,d; assert d.get("hostChecks")=={"look": True, "do": True},d; assert "Poki look/do host bridge" in d.get("result", ""),d; print("PASS: editable CPython probe exercised both host-tool wrappers in CI fixture mode")'
 else
   VERSION="$(tr -d ' \n' < native/ios-app/VERSION)"
   BUILD="${PROBE_BUILD:-${GITHUB_RUN_NUMBER:?Missing build number}}"

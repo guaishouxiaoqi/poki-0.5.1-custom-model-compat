@@ -204,7 +204,7 @@ struct TestingOptionsView: View {
             Section {
                 NavigationLink("Embedded Python Probe") { PythonProbeView() }
             } footer: {
-                Text("Runs the fixed bundled CPython validation in this Poki test build.")
+                Text("Runs a user-editable CPython script in this test build. Only run code you trust; it is not a security sandbox.")
             }
             #endif
             // Whether a connection opened with no cellular stays open on cellular (issue 484).
